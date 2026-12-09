@@ -129,7 +129,7 @@ function updateBossFight(dt, dz) {
 }
 
 // ---------- share clip: rolling recording of the last seconds ----------
-const CLIP = { recs: [], blob: null, ok: !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream), timer: 0 };
+const CLIP = { recs: [], blob: null, ok: !IN_FRAME && !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream), timer: 0 };
 function clipMime() { for (const m of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) if (MediaRecorder.isTypeSupported(m)) return m; return ''; }
 function clipNew() {
   const stream = renderer.domElement.captureStream(30);
