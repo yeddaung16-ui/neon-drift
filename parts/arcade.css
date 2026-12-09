@@ -1,7 +1,8 @@
 @font-face{font-family:Orbitron;font-weight:400 900;font-display:swap;src:url(./vendor/fonts/orbitron.woff2) format('woff2')}
 #hud{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #lives{top:calc(60px + env(safe-area-inset-top)) !important;right:calc(16px + env(safe-area-inset-right)) !important}
-body.framed #shareRow{display:none}
+body.framed #shareRow,body.framed #shareTip{display:none}
+#shareTip{font-size:12px;letter-spacing:1px;opacity:.8;margin-top:8px;max-width:92vw;text-align:center}
 .btn,.card{min-height:44px}
 #select{width:min(100%,640px);justify-content:center;gap:10px}
 #select>div{flex:1;min-width:0}

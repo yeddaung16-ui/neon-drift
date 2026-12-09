@@ -1087,11 +1087,17 @@ function makeCard() {
   glow(Math.floor(cardScore).toLocaleString(), 1690, F(900, 150), '#fff3a0', '#fa0');
   glow('AS ' + def.name + (tier ? ' \u00b7 ' + def.tiers[tier - 1].label : ''), 1770, F(800, 36), '#ffffff', '#0ef');
   glow('CAN YOU BEAT ME?', 300, F(800, 52), '#ffffff', '#f0c');
-  x.font = F(500, 26); x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText(location.host ? location.host + location.pathname : 'neon drift', W / 2, 1860);
+  if (location.host) {
+    // The link is drawn large and inside the story-safe area, because apps drop the text shared with an image.
+    const u = (location.host + location.pathname).replace(/\/(index\.html)?$/, ''); x.font = F(800, 40); const tw = Math.min(W - 80, x.measureText('PLAY: ' + u).width + 70);
+    x.fillStyle = 'rgba(7,1,15,.8)'; x.strokeStyle = '#7ff9ff'; x.lineWidth = 3; x.beginPath(); x.roundRect ? x.roundRect((W - tw) / 2, 340, tw, 72, 36) : x.rect((W - tw) / 2, 340, tw, 72); x.fill(); x.stroke();
+    x.fillStyle = '#7ff9ff'; x.fillText('PLAY: ' + u, W / 2, 391, W - 120);
+  }
   return c;
 }
 async function shareCard() {
   if (!card) return;
+  copyLink(true);
   const blob = await new Promise(r => card.toBlob(r, 'image/png')), file = new File([blob], 'neon-drift-score.png', { type: 'image/png' });
   const text = 'I scored ' + Math.floor(cardScore).toLocaleString() + ' as ' + def.name + ' in NEON DRIFT. Can you beat me? ' + challengeUrl();
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text }); return; } if (navigator.share) { await navigator.share({ text, url: challengeUrl() }); return; } }
@@ -1099,7 +1105,7 @@ async function shareCard() {
   saveCard(); copyLink();
 }
 function saveCard() { if (!card) return; const a = document.createElement('a'); a.download = 'neon-drift-score.png'; a.href = card.toDataURL('image/png'); a.click(); }
-function copyLink() { navigator.clipboard?.writeText(challengeUrl()).then(() => { $('copy').textContent = 'LINK COPIED!'; setTimeout(() => $('copy').textContent = 'COPY CHALLENGE LINK', 1500); }).catch(() => prompt('Copy your challenge link:', challengeUrl())); }
+function copyLink(quiet) { quiet = quiet === true; try { navigator.clipboard.writeText(challengeUrl()).then(() => { $('copy').textContent = 'LINK COPIED!'; setTimeout(() => $('copy').textContent = 'COPY CHALLENGE LINK', 1500); }).catch(() => { if (!quiet) prompt('Copy your challenge link:', challengeUrl()); }); } catch (e) { if (!quiet) prompt('Copy your challenge link:', challengeUrl()); } }
 function startGame() {
   initAudio();
   clearWorld();

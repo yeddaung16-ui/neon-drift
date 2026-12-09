@@ -155,6 +155,7 @@ function clipStop(discard) {
 }
 async function shareClip() {
   if (!CLIP.blob) return;
+  copyLink(true);
   const ext = CLIP.blob.type.includes('mp4') ? 'mp4' : 'webm', f = new File([CLIP.blob], 'neon-drift-clip.' + ext, { type: CLIP.blob.type.split(';')[0] });
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'NEON DRIFT', text: 'I scored ' + Math.floor(cardScore).toLocaleString() + ' as ' + def.name + '. Can you beat me? ' + challengeUrl() }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.download = f.name; a.href = URL.createObjectURL(CLIP.blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
