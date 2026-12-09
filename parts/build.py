@@ -48,5 +48,39 @@ rep("burst(o.position.x, o.position.y, oz - 2, ORB_COLOR, 12, 6, 0.35);","burst(
 rep("burst(ship.position.x, 1.2, 0, curAura, 60, 10, 0.7); say(def.lines.hype);","burst(ship.position.x, 1.2, 0, curAura, 90, 12, 0.8); FX.ring(ship.position.x, 0.1, 0, curAura, 18, 0.7); FX.ring(ship.position.x, 1.4, 0, curAura, 10, 0.6, false); timeScale = 0.3; say(def.lines.hype);")
 rep("  updateParticles(dt, dz);","  updateParticles(dt, dz);\n  FX.update(dt, dz, worldSpeed, boosting, state === 'play');")
 rep("function emitRing(x) {","function emitRing(x) { FX.ring(x, 0.08, 0, def.trail, 4, 0.3);")
+# ---- Devin Arcade compatibility: no remote requests, saves through the SDK, frame-safe layout
+rep('<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800;900&display=swap" rel="stylesheet">\n','')
+rep('"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"','"./vendor/three/build/three.module.js"')
+rep('"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"','"./vendor/three/examples/jsm/"')
+rep('<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">','<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">')
+rep('</style>',R('arcade.css').rstrip()+'\n</style>')
+rep('<script type="module">','<script src="arcade-sdk.js"></script>\n<script type="module">')
+rep("const $ = id => document.getElementById(id);",R('arcade.js')+"const $ = id => document.getElementById(id);")
+s=s.replace('localStorage.getItem(','ST.get(').replace('localStorage.setItem(','ST.set(')
+s=s.replace("try { ST.set(k, v); } catch (e) {}","try { localStorage.setItem(k, v); } catch (e) {}").replace("const v = ST.get(k); if (v != null) ST.d[k] = v;","const v = localStorage.getItem(k); if (v != null) ST.d[k] = v;")
+assert 'localStorage' not in s.replace('try { localStorage.setItem(k, v); }','').replace('const v = localStorage.getItem(k);','').replace('mirrored to localStorage','')
+s=re.sub(r'font-size:(9|10|11)px','font-size:12px',s)
+rep("  actx = new (window.AudioContext || window.webkitAudioContext)();","  try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; return; }")
+rep("  if (isBest) { best = score; ST.set('neonDriftBest', best); }","  if (isBest) { best = score; ST.set('neonDriftBest', best); }\n  try { window.Arcade && Arcade.score(Math.floor(score)); } catch (e) {}")
+rep("location.host ? location.host + location.pathname : 'neon drift'","location.host && !IN_FRAME ? location.host + location.pathname : 'NEON DRIFT'")
+rep("  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();\n  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);\n});",
+"  fitView();\n});\nfunction fitView() {\n  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), a = w / h;\n  camera.aspect = a; camera.fov = a >= 1.2 ? 70 : clamp(2 * Math.atan(Math.tan(35 * Math.PI / 180) * 1.2 / a) * 180 / Math.PI, 70, 104); camera.updateProjectionMatrix();\n  renderer.setSize(w, h); composer.setSize(w, h);\n}\nfitView();\nif (window.ResizeObserver) new ResizeObserver(fitView).observe(document.documentElement);\naddEventListener('contextmenu', e => e.preventDefault());\ndocument.addEventListener('visibilitychange', () => {\n  try { if (document.hidden) { actx && actx.suspend(); window.speechSynthesis && speechSynthesis.cancel(); for (const k in keys) keys[k] = false; touchBoost = false; } else { actx && actx.resume(); clock.getDelta(); } } catch (e) {}\n});")
+# A sandboxed frame has an opaque origin, where module and font fetches need CORS headers.
+# So the game ships as one file: three.js is bundled into a classic script and the font is inlined.
+# Needs esbuild on PATH (single binary, e.g. from the @esbuild/linux-x64 npm tarball).
+import subprocess, base64, os, tempfile
+rep('<script type="importmap">\n{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}\n</script>\n','')
+font=base64.b64encode(open('vendor/fonts/orbitron.woff2','rb').read()).decode()
+rep('url(./vendor/fonts/orbitron.woff2)','url(data:font/woff2;base64,'+font+')')
+a=s.index('<script type="module">')+len('<script type="module">'); b=s.index('</script>',a)
+root=os.path.abspath('.')
+with tempfile.TemporaryDirectory(dir=root) as td:
+    open(td+'/game.js','w',encoding='utf8').write(s[a:b])
+    out=subprocess.run(['esbuild',td+'/game.js','--bundle','--format=esm','--target=es2020','--supported:top-level-await=true','--charset=utf8','--legal-comments=inline',
+        '--alias:three='+root+'/vendor/three/build/three.module.js','--alias:three/addons='+root+'/vendor/three/examples/jsm'],capture_output=True,text=True,encoding='utf8')
+    assert out.returncode==0,out.stderr
+js=out.stdout.replace('</script','<\\/script')
+assert not re.search(r'^(export|import) ',js,re.M)
+s=s[:a-len('<script type="module">')]+'<script>\n(async () => {\n'+js+'\n})();\n'+s[b:]
 open('index.html','w',encoding='utf8').write(s)
 print(len(s.split('\n')))

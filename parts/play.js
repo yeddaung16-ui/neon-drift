@@ -94,14 +94,17 @@ CHARS.forEach((c, j) => {
 addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true });
 { const bb = $('boostBtn'); bb.addEventListener('pointerdown', e => { e.stopPropagation(); touchBoost = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) bb.addEventListener(ev, () => touchBoost = false); }
 const swipes = new Map();
-addEventListener('pointerdown', e => { if (e.target.closest('button')) return; swipes.set(e.pointerId, { x: e.clientX, y: e.clientY, done: false }); });
+addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button')) return; swipes.set(e.pointerId, { x: e.clientX, y: e.clientY, done: false }); });
 addEventListener('pointermove', e => {
   const s = swipes.get(e.pointerId); if (!s || s.done) return;
   const dx = e.clientX - s.x, dy = e.clientY - s.y;
   if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) { s.done = true; move(dx > 0 ? 1 : -1); }
   else if (dy < -28) { s.done = true; jump(); }
 });
-const endSwipe = e => { const s = swipes.get(e.pointerId); if (s && !s.done && e.type === 'pointerup' && e.pointerType !== 'mouse') jump(); swipes.delete(e.pointerId); };
+const endSwipe = e => { const s = swipes.get(e.pointerId); if (s && !s.done && e.type === 'pointerup' && e.pointerType !== 'mouse') { if (s.x < innerWidth * 0.4) move(-1); else if (s.x > innerWidth * 0.6) move(1); } swipes.delete(e.pointerId); };
+// Keep the browser's own gestures (swipe back/forward, pull to refresh, pinch) off the game.
+for (const ev of ['touchstart', 'touchmove']) document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button, #grid')) e.preventDefault(); }, { passive: false });
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault());
 addEventListener('pointerup', endSwipe); addEventListener('pointercancel', endSwipe);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
@@ -112,7 +115,24 @@ addEventListener('resize', () => {
 const clock = new THREE.Clock();
 const camLook = new THREE.Vector3(0, 1.1, 0), camBase = new THREE.Vector3(0, 2.2, 5.2);
 let t = 0, camRoll = 0;
-function frame() { requestAnimationFrame(frame); tick(Math.min(clock.getDelta(), 0.05)); composer.render(); }
+// Slow devices: after a second of low frame rate, render fewer pixels, then drop the glow pass.
+let slowT = 0, okT = 0, quality = 2, lastF = 0;
+function lowerQuality() {
+  quality--;
+  const pr = quality === 1 ? Math.min(devicePixelRatio, 1) : 0.6;
+  renderer.setPixelRatio(pr); composer.setPixelRatio(pr);
+  if (quality === 0) { bloom.enabled = false; renderer.shadowMap.enabled = false; }
+  fitView();
+}
+function frame(t) {
+  requestAnimationFrame(frame);
+  const ms = t - lastF; lastF = t;
+  if (quality > 0 && ms < 500 && !document.hidden) {
+    if (ms > 30) { slowT += ms; okT = 0; if (slowT > 1200) { slowT = 0; lowerQuality(); } }
+    else if ((okT += ms) > 400) slowT = 0;
+  }
+  tick(Math.min(clock.getDelta(), 0.05)); composer.render();
+}
 function tick(rawDt) {
   timeScale = lerp(timeScale, 1, 1 - Math.pow(0.02, rawDt));
   const dt = rawDt * timeScale;

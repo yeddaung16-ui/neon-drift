@@ -139,9 +139,11 @@ function say(list, force) {
   lastSay = performance.now();
   const V = def.voice;
   if (!voiceOn || !window.speechSynthesis || V.mute) return;
+  try {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(line.replace(/\*/g, ''));
   u.pitch = V.pitch; u.rate = V.rate; u.volume = 1;
   const pick = pickVoice(V); if (pick) u.voice = pick;
   speechSynthesis.speak(u);
+  } catch (e) {}
 }
