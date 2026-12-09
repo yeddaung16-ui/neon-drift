@@ -71,6 +71,38 @@
   #over .btn{margin-top:0}
   #over{gap:12px}
   #mute{position:fixed;bottom:22px;right:24px;font-size:11px;letter-spacing:3px;opacity:.6;pointer-events:none}
+  #lives{top:18px;right:24px;font-size:30px;letter-spacing:4px}
+  #boostWrap{font-size:13px;font-weight:800}
+  #boost{height:16px}
+  #boostFill{width:0}
+  #hint{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:13px;letter-spacing:2px;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;background:rgba(5,0,15,.6);padding:10px 16px;border-radius:10px;max-width:92vw}
+  #hint.on{opacity:1}
+  #hint b{display:inline-block;min-width:26px;padding:0 6px;margin:0 2px;border:1px solid #7ff9ff;border-radius:5px}
+  .popup.big{font-size:34px}
+  #roster{background:rgba(5,0,15,.93);justify-content:flex-start;padding:4vh 14px 3vh;z-index:5}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;width:min(1100px,96vw);overflow-y:auto;flex:1;padding:6px;touch-action:pan-y}
+  .card.big{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 14px;border:1px solid var(--c);border-left:6px solid var(--c);font-size:13px}
+  .card.big b{font-size:15px;color:#fff}
+  .card.big span{font-size:9px;font-weight:500;opacity:.8;letter-spacing:1px;line-height:1.5}
+  .card.big:hover{background:rgba(255,255,255,.1)}
+  #loading{background:#07010f;z-index:9}
+  .overlay.hidden *{pointer-events:none!important}
+  #menu{padding-top:2vh}
+  #menu h1{font-size:clamp(30px,5.5vw,60px)}
+
+#quote{bottom:auto;top:13%;font-size:20px}
+
+#specWrap{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);width:min(220px,40vw);text-align:center;font-size:10px;letter-spacing:3px;color:#ffe27a;opacity:.75}
+#spec{margin-top:4px;height:7px;border:1.5px solid #ffd23a;border-radius:6px;overflow:hidden}
+#specFill{height:100%;width:0;background:linear-gradient(90deg,#ff9a2a,#ffe27a)}
+#specWrap.ready{opacity:1;text-shadow:0 0 10px #fc3;animation:specP .5s infinite alternate}
+#specWrap.ready #spec{box-shadow:0 0 14px #fc3}
+@keyframes specP{to{transform:translateX(-50%) scale(1.12)}}
+#specBtn{position:fixed;left:20px;bottom:70px;width:86px;height:86px;border-radius:50%;border:3px solid #ffd23a;background:rgba(255,210,58,.12);color:#fff;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:1px;display:none;pointer-events:auto;opacity:.4}
+body.touch #specBtn.on{display:block}
+#specBtn.ready{opacity:1;box-shadow:0 0 22px #fc3}
+#bossWrap.fight #bossFill{background:#ff2030}
+#bossWrap.fight{transform:translateX(-50%) scale(1.25);transform-origin:top center}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -80,50 +112,56 @@
 <div id="hud">
   <div id="score" class="neon-c">0</div>
   <div id="best" class="neon-c">BEST 0</div>
-  <div id="mult" class="neon-y">x1</div>
   <div id="lives" class="neon-p"></div>
-  <div id="speed" class="neon-c">0 KM/H</div>
-  <div id="boostWrap" class="neon-c">BOOST<div id="boost"><div id="boostFill"></div></div></div>
+  <div id="specWrap"><span id="specLbl">SPECIAL</span><div id="spec"><div id="specFill"></div></div></div>
+  <div id="boostWrap" class="neon-c"><span id="powerLbl">BOOST</span><div id="boost"><div id="boostFill"></div></div></div>
   <div id="bossWrap"><span id="bossName">BOSS</span><div id="bossBar"><div id="bossFill"></div></div></div>
-  <div id="mute">[M] MUSIC &middot; [V] VOICE</div>
+  <div id="mute">[M] MUSIC &middot; [V] NO VOICE</div>
 </div>
+<div id="hint"><b>&larr;</b><b>&rarr;</b> / swipe: change lane &nbsp;&middot;&nbsp; hold <b>SPACE</b>: boost and smash &nbsp;&middot;&nbsp; <b>F</b>: special move</div>
+<button id="boostBtn">BOOST</button>
+<button id="specBtn">SPECIAL</button>
 <div id="popups"></div>
 <div id="quote"></div>
 <div id="flash"></div>
-<button id="boostBtn">BOOST</button>
+<div id="loading" class="overlay"><div class="sub neon-c">LOADING RIDERS...</div></div>
 
 <div id="menu" class="overlay">
   <div>
-    <h1>NEON<br>DRIFT</h1>
-    <div class="sub neon-p" style="margin-top:8px">OUTRUN THE GRID</div>
+    <h1>NEON DRIFT</h1>
+    <div class="sub neon-p" style="margin-top:4px;font-size:11px">FLY. BOOST. DON'T GET CAUGHT.</div>
   </div>
   <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
     <div id="challenge"></div>
-    <div class="sub neon-c" style="font-size:11px">CHOOSE YOUR RIDER</div>
     <div id="select">
       <button class="arrow" id="prev">&#9664;</button>
-      <div><div id="charName" class="neon-y">GOKU</div><div id="charTag" class="neon-p"></div></div>
+      <div><div id="charName" class="neon-y"></div><div id="charTag" class="neon-p"></div></div>
       <button class="arrow" id="next">&#9654;</button>
     </div>
     <div id="cards"></div>
+    <button class="btn small" id="all" style="display:none">ALL RIDERS</button>
     <button class="btn" id="play">PLAY</button>
-    <div class="keys">
-      <b>&larr;</b><b>&rarr;</b> choose rider &nbsp; <b>ENTER</b> play &nbsp;&middot;&nbsp; in game: <b>A</b><b>D</b> steer &nbsp; <b>SPACE</b> boost (smash anything)<br>
-      Grab <span class="neon-y">orbs</span> to charge boost &amp; combo &middot; skim blocks for <span class="neon-p">NEAR MISS</span> &middot; touch: hold left / right side &middot; <b>M</b> music <b>V</b> voice
-    </div>
+    <div class="keys"><b>&larr;</b><b>&rarr;</b> change lane &nbsp; hold <b>SPACE</b> to <span class="neon-y">BOOST</span> and smash &nbsp; <b>F</b> special move &nbsp;&middot;&nbsp; phone: swipe + BOOST button</div>
   </div>
 </div>
 
+<div id="roster" class="overlay hidden">
+  <div class="sub neon-c" style="font-size:18px">ALL RIDERS</div>
+  <div id="grid"></div>
+  <button class="btn small" id="back">&#9664; BACK</button>
+</div>
+
 <div id="over" class="overlay hidden">
-  <div class="sub neon-p">SIGNAL LOST</div>
+  <div class="sub neon-p" id="overTitle">GAME OVER</div>
   <div id="final" class="neon-c">0</div>
   <div id="newbest" class="neon-y"></div>
   <img id="cardPrev" alt="score card">
-  <div id="shareRow"><button class="btn small" id="share">SHARE SCORE</button><button class="btn small" id="save">SAVE CARD</button><button class="btn small" id="copy">COPY CHALLENGE LINK</button></div>
-  <button class="btn" id="retry">RIDE AGAIN</button>
+  <div id="shareRow"><button class="btn small" id="share">SHARE SCORE</button><button class="btn small" id="save">SAVE CARD</button><button class="btn small" id="clip" style="display:none">SHARE CLIP</button><button class="btn small" id="copy">COPY CHALLENGE LINK</button></div>
+  <button class="btn" id="retry">RUN AGAIN</button>
   <button class="btn small" id="change">CHANGE RIDER</button>
   <div class="keys">press <b>ENTER</b></div>
 </div>
+
 
 <script type="module">
 import * as THREE from 'three';
@@ -133,6 +171,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -158,7 +198,7 @@ camera.position.set(0, 4.2, 9);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.3, 0.9);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.75, 0.4, 0.93);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -231,9 +271,9 @@ const groundMat = new THREE.ShaderMaterial({
     float grid(vec2 p,float s,float w){ vec2 q=p/s; vec2 g=abs(fract(q-.5)-.5)/(fwidth(q)*w); return 1.0-min(min(g.x,g.y),1.0); }
     void main(){
       vec2 p=vec2(vW.x, vW.z-uOff);
-      float road=1.0-step(9.0,abs(vW.x));
+      float road=1.0-step(4.5,abs(vW.x));
       float g=grid(p,3.0,1.2);
-      float edge=smoothstep(0.35,0.0,abs(abs(vW.x)-9.0));
+      float edge=smoothstep(0.35,0.0,abs(abs(vW.x)-4.5));
       vec3 lineCol=mix(uLine, uLineR, road);
       vec3 base=mix(uBase, uRoad, road);
       vec3 col=base + lineCol*g*uGrid*(0.9+uPulse*0.5) + uEdge*edge*1.4;
@@ -267,7 +307,7 @@ makeMountains(1); makeMountains(-1);
 // scenery slots lining the road (filled per world)
 const pylons = [];
 for (let i = 0; i < 14; i++) for (const sd of [-1, 1]) {
-  const g = new THREE.Group(); g.position.set(sd * 11, 0, 10 - i * 20); g.userData.side = sd;
+  const g = new THREE.Group(); g.position.set(sd * 8, 0, 10 - i * 20); g.userData.side = sd;
   scene.add(g); pylons.push(g);
 }
 
@@ -334,40 +374,6 @@ function spikyHair(head, mat, n, spread, len, rad) {
 }
 function backCircle(p, color, y, r) { const c = new THREE.Mesh(new THREE.CircleGeometry(r, 24), std(color)); c.position.set(0, y, 0.202); p.add(c); return c; }
 
-function buildGoku() {
-  const B = 0x1d3a9e, O = 0xff7417;
-  const r = humanoid({ skin: 0xf6c7a1, shirt: O, pants: O, shoes: B, sleeves: 0xf6c7a1 });
-  box(r.body, 0.3, 0.22, 0.02, std(B), 0, 0.64, -0.205);
-  box(r.body, 0.74, 0.1, 0.44, std(B), 0, 0.06, 0);
-  for (const sh of [r.shL, r.shR]) { box(sh, 0.25, 0.12, 0.27, std(B), 0, -0.5, 0); box(sh, 0.26, 0.18, 0.28, std(O), 0, -0.03, 0); }
-  backCircle(r.body, 0xffffff, 0.48, 0.15);
-  box(r.body, 0.05, 0.18, 0.01, std(0x111111), 0, 0.47, 0.206); box(r.body, 0.16, 0.04, 0.01, std(0x111111), 0, 0.52, 0.206);
-  const hair = std(0x15151c, { roughness: 0.4 });
-  spikyHair(r.head, hair, 9, 1.0, 0.5, 0.13);
-  const gold = new THREE.Color(1, 0.85, 0.2), black = new THREE.Color(0x15151c), goldE = new THREE.Color(1, 0.7, 0.05), none = new THREE.Color(0);
-  r.hairBase = black.clone(); r.hairBase0 = black; const glowT = new THREE.Color();
-  r.boostFx = b => { hair.color.lerp(b && !r.tier ? gold : r.hairBase, 0.2); hair.emissive.lerp(b && !r.tier ? goldE : r.tier ? glowT.copy(r.hairBase).multiplyScalar(b ? 0.6 : 0.3) : none, 0.2); };
-  return r;
-}
-function buildNaruto() {
-  const O = 0xff7d14, K = 0x1a1a24;
-  const r = humanoid({ skin: 0xf6c7a1, shirt: O, pants: O, shoes: 0x24365e, sleeves: O, eyes: 0x1b5fd6 });
-  box(r.body, 0.72, 0.2, 0.42, std(K), 0, 0.66, 0);
-  box(r.body, 0.42, 0.08, 0.44, std(0xffffff), 0, 0.77, 0);
-  box(r.body, 0.04, 0.55, 0.02, std(0xdddddd), 0, 0.36, -0.205);
-  backCircle(r.body, 0xd8241c, 0.42, 0.13); backCircle(r.body, O, 0.42, 0.07).position.z = 0.204;
-  spikyHair(r.head, r.mats.hair = std(0xffd84a, { roughness: 0.45 }), 11, 1.15, 0.42, 0.12);
-  box(r.head, 0.6, 0.1, 0.56, std(0x1b2a55), 0, 0.45, 0);
-  box(r.head, 0.3, 0.13, 0.03, std(0xd6dde8, { metalness: 0.9, roughness: 0.2 }), 0, 0.45, -0.29);
-  const wk = std(0x3a2a20);
-  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) box(r.head, 0.11, 0.014, 0.01, wk, sx * 0.19, 0.17 + i * 0.045, -0.266);
-  const ras = new THREE.Group();
-  ras.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), glowMat(0.8, 2.4, 3.6)));
-  ras.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.6, 3), wireframe: true, transparent: true, opacity: 0.8 })));
-  ras.position.set(0, -0.82, -0.1); ras.visible = false; r.shR.add(ras);
-  r.boostFx = (b, t) => { ras.visible = b; ras.rotation.y = t * 25; ras.rotation.x = t * 17; ras.scale.setScalar(1 + Math.sin(t * 40) * 0.12); };
-  return r;
-}
 function buildTrump() {
   const N = 0x1c2547;
   const r = humanoid({ skin: 0xf2a65e, shirt: N, pants: N, shoes: 0x111111, sleeves: N, torsoW: 0.84, eyes: 0x223355, eyeH: 0.05, brows: null, mouth: null });
@@ -381,23 +387,6 @@ function buildTrump() {
   box(r.head, 0.58, 0.24, 0.08, H, 0, 0.46, 0.27);
   for (const sx of [-1, 1]) box(r.head, 0.13, 0.03, 0.02, H, sx * 0.12, 0.38, -0.266);
   box(r.head, 0.14, 0.06, 0.02, std(0xb85a50), 0, 0.13, -0.266);
-  return r;
-}
-function buildSpidey() {
-  const Rd = 0xd3141c, Bl = 0x1c3caa, K = 0x111111;
-  const r = humanoid({ skin: Rd, shirt: Rd, pants: Bl, shoes: Rd, sleeves: Rd, hands: Rd, eyes: null, nose: null });
-  r.mats.blue = std(Bl);
-  for (const sx of [-1, 1]) box(r.body, 0.06, 0.62, 0.38, r.mats.blue, sx * 0.33, 0.33, 0);
-  for (const sx of [-1, 1]) {
-    box(r.head, 0.2, 0.15, 0.02, std(K), sx * 0.13, 0.32, -0.265).rotation.z = sx * 0.35;
-    box(r.head, 0.16, 0.11, 0.02, std(0xffffff, { emissive: 0x666666 }), sx * 0.13, 0.32, -0.272).rotation.z = sx * 0.35;
-  }
-  for (const z of [-0.205, 0.205]) {
-    box(r.body, 0.07, 0.16, 0.01, std(K), 0, 0.5, z);
-    for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) box(r.body, 0.14, 0.012, 0.01, std(K), sx * 0.08, 0.44 + i * 0.04, z).rotation.z = sx * (i - 1.5) * 0.35;
-  }
-  const web = r.mats.web = std(0x5a0a0e);
-  for (let i = -2; i <= 2; i++) box(r.head, 0.008, 0.54, 0.01, web, i * 0.1, 0.28, -0.262);
   return r;
 }
 function buildShip() {
@@ -528,6 +517,247 @@ function orbStd(color, shellColor) {
   return o;
 }
 
+// ===== realistic human riders (Mixamo Xbot base + region-painted outfits) =====
+
+const REGION_FRAG = `
+uniform vec3 uSkin, uHair, uTop, uSleeve, uInner, uTie, uPants, uShoes, uHands, uSide, uBelt;
+uniform vec4 uP1; // sleeveX, topY, pantsY, shoeY
+uniform vec4 uP2; // hairFront, hairBack, vneck, innerW
+uniform vec4 uP3; // sideW, belt, tie, waistY
+uniform sampler2D uFace;
+varying vec3 vBP; varying vec3 vBN;
+vec3 regionColor() {
+  vec3 p = vBP; float ax = abs(p.x);
+  if (p.y > 1.535 && ax < 0.11) {
+    vec3 c = uSkin;
+    if (p.z > -0.02 && p.y > 1.555) {
+      vec4 f = texture2D(uFace, vec2(0.5 + p.x / 0.18, 0.5 + (p.y - 1.66) / 0.18));
+      c = mix(c, f.rgb, f.a * smoothstep(-0.1, 0.35, vBN.z));
+    }
+    float hl = mix(uP2.y, uP2.x, smoothstep(-0.03, 0.09, p.z));
+    if (p.y > hl) c = uHair;
+    return c;
+  }
+  if (ax > 0.17 && p.y > 1.30) {
+    if (ax > 0.695) return uHands;
+    if (ax < uP1.x) return uSleeve;
+    return uSkin;
+  }
+  if (p.y > uP1.y) {
+    if (uP3.x > 0.0 && ax > uP3.x) return uSide;
+    float top = 1.535;
+    if (p.z > 0.0 && uP2.z > 0.0 && ax < uP2.w * clamp((p.y - (top - uP2.z)) / uP2.z, 0.0, 1.0)) {
+      if (uP3.z > 0.5 && ax < 0.016 && p.y < 1.49) return uTie;
+      return uInner;
+    }
+    return uTop;
+  }
+  if (p.y > uP3.w) return uSkin;
+  if (uP3.y > 0.5 && p.y > uP3.w - 0.035) return uBelt;
+  if (p.y > uP1.z) { if (uP3.x > 0.0 && ax > 0.13) return uSide; return uPants; }
+  if (p.y > uP1.w) return uSkin;
+  return uShoes;
+}
+`;
+const OUTFIT_KEYS = ['skin', 'hair', 'top', 'sleeve', 'inner', 'tie', 'pants', 'shoes', 'hands', 'side', 'belt'];
+const OUTFIT_DEF = { sleeveX: 0.6, topY: 0.96, pantsY: 0.1, shoeY: 0.1, hairFront: 9, hairBack: 9, vneck: 0, innerW: 0, sideW: 0, beltOn: 0, tieOn: 0, waistY: null };
+
+function regionMaterial(face) {
+  const U = { uFace: { value: face }, uP1: { value: new THREE.Vector4() }, uP2: { value: new THREE.Vector4() }, uP3: { value: new THREE.Vector4() } };
+  for (const k of OUTFIT_KEYS) U['u' + k[0].toUpperCase() + k.slice(1)] = { value: new THREE.Color() };
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.02, envMap: ENV, envMapIntensity: 0.2 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP; varying vec3 vBN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP = position; vBN = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + REGION_FRAG)
+      .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( regionColor() * 0.7, opacity );');
+  };
+  m.userData.U = U;
+  return m;
+}
+function applyOutfit(mat, o) {
+  const U = mat.userData.U, s = { ...OUTFIT_DEF, ...o };
+  for (const k of OUTFIT_KEYS) U['u' + k[0].toUpperCase() + k.slice(1)].value.set(s[k] ?? (k === 'sleeve' ? s.top : k === 'hands' ? s.skin : k === 'inner' ? 0xffffff : k === 'belt' ? 0x111111 : k === 'side' ? s.top : k === 'tie' ? 0xc0102a : 0x222222));
+  U.uP1.value.set(s.sleeveX, s.topY, s.pantsY, s.shoeY);
+  U.uP2.value.set(s.hairFront, s.hairBack, s.vneck, s.innerW);
+  U.uP3.value.set(s.sideW, s.beltOn ? 1 : 0, s.tieOn ? 1 : 0, s.waistY ?? s.topY);
+}
+
+// ---- face painting (canvas mapped onto the front of the head) ----
+function faceTexture(f) {
+  return canvasTex(256, 256, (x, W, H) => {
+    x.clearRect(0, 0, W, H);
+    const ell = (cx, cy, rx, ry, col, rot = 0) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); x.fillStyle = col; x.fill(); };
+    const soft = (cx, cy, r, col) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); };
+    if (f.mask) { f.mask(x, W, H); return; }
+    // shading for depth
+    soft(128, 140, 120, 'rgba(0,0,0,0)');
+    for (const s of [-1, 1]) soft(128 + s * 44, 150, 30, f.blush || 'rgba(200,90,80,0.10)');
+    soft(128, 112, 20, 'rgba(0,0,0,0.10)');
+    if (f.jaw) for (const s of [-1, 1]) soft(128 + s * 70, 215, 40, 'rgba(0,0,0,0.22)');
+    // stubble / beard
+    if (f.beard) {
+      x.save(); x.globalAlpha = f.beard.a ?? 0.9; x.fillStyle = f.beard.c;
+      x.beginPath(); x.moveTo(40, 150); x.quadraticCurveTo(40, 256, 128, 262); x.quadraticCurveTo(216, 256, 216, 150);
+      x.lineTo(196, 150); x.quadraticCurveTo(190, 196, 160, 196); x.lineTo(96, 196); x.quadraticCurveTo(66, 196, 60, 150); x.closePath(); x.fill();
+      x.beginPath(); x.ellipse(128, 194, 34, 12, 0, 0, Math.PI * 2); x.fill();
+      if (f.beard.full) { x.fillRect(40, 196, 176, 70); }
+      x.restore();
+    }
+    if (f.goatee) { x.fillStyle = f.goatee; x.beginPath(); x.ellipse(128, 194, 30, 9, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(128, 236, 18, 16, 0, 0, Math.PI * 2); x.fill(); x.fillRect(118, 215, 20, 20); }
+    // nose
+    x.strokeStyle = 'rgba(80,40,30,0.35)'; x.lineWidth = 3; x.beginPath(); x.moveTo(120, 170); x.quadraticCurveTo(128, 178, 136, 170); x.stroke();
+    soft(118, 168, 8, 'rgba(60,25,20,0.35)'); soft(138, 168, 8, 'rgba(60,25,20,0.35)');
+    // mouth
+    x.fillStyle = f.lips || '#a0524a';
+    x.beginPath(); x.moveTo(104, 212); x.quadraticCurveTo(128, f.smile ? 222 : 206, 152, 212); x.quadraticCurveTo(128, f.smile ? 232 : 222, 104, 212); x.fill();
+    if (f.smile) { x.fillStyle = '#fff'; x.fillRect(110, 213, 36, 5); }
+    x.strokeStyle = 'rgba(60,20,20,0.6)'; x.lineWidth = 2; x.beginPath(); x.moveTo(104, 212); x.quadraticCurveTo(128, f.smile ? 222 : 214, 152, 212); x.stroke();
+    // eyes
+    for (const s of [-1, 1]) {
+      const cx = 128 + s * 44, cy = 128, ew = f.eyeW || 17, eh = f.eyeH || 8;
+      if (f.shadow) soft(cx, cy - 4, 26, f.shadow);
+      ell(cx, cy, ew, eh, '#f6f2ee');
+      x.save(); x.beginPath(); x.ellipse(cx, cy, ew, eh, 0, 0, Math.PI * 2); x.clip();
+      ell(cx + 1, cy, 7.5, 7.5, f.iris || '#4a2e1a'); ell(cx + 1, cy, 3.6, 3.6, '#050505'); ell(cx + 3, cy - 3, 1.8, 1.8, '#fff');
+      x.restore();
+      x.strokeStyle = f.lash || '#1a0f0a'; x.lineWidth = f.lashW || 3; x.beginPath(); x.ellipse(cx, cy, ew, eh, 0, Math.PI * 1.05, Math.PI * 1.95); x.stroke();
+      if (f.wing) { x.beginPath(); x.moveTo(cx + s * ew, cy - 2); x.lineTo(cx + s * (ew + 8), cy - 8); x.stroke(); }
+      // brows
+      x.strokeStyle = f.brow || '#2a1a10'; x.lineWidth = f.browW || 6; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(cx - s * 16, cy - 20 + (f.browTilt || 0)); x.quadraticCurveTo(cx, cy - 27, cx + s * 18, cy - 21 - (f.browTilt || 0)); x.stroke();
+    }
+    if (f.whiskers) { x.strokeStyle = 'rgba(40,20,10,0.8)'; x.lineWidth = 2.5; for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { x.beginPath(); x.moveTo(128 + s * 34, 162 + k * 9); x.lineTo(128 + s * 62, 158 + k * 11); x.stroke(); } }
+    if (f.extra) f.extra(x, W, H);
+  });
+}
+
+// ---- helpers for attachments in model space ----
+const HEAD_C = new THREE.Vector3(0, 1.685, 0.0);
+function boneHolder(root, boneName) {
+  let bone = null; root.traverse(o => { if (o.isBone && o.name === boneName) bone = o; });
+  const h = new THREE.Group(); bone.add(h);
+  root.updateMatrixWorld(true);
+  const m = new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(root.matrixWorld);
+  m.decompose(h.position, h.quaternion, h.scale);
+  return h;
+}
+function hairCap(col, o = {}) {
+  const g = new THREE.Group(), mat = col.isMaterial ? col : std(col, { roughness: 0.8 });
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, o.theta ?? 1.25), mat);
+  cap.scale.set(0.097 * (o.w ?? 1), 0.13 * (o.h ?? 1), 0.135 * (o.d ?? 1)); cap.position.set(0, (o.y ?? 1.67), (o.z ?? -0.005)); cap.rotation.x = o.tilt ?? -0.25;
+  g.add(cap); g.userData.mat = mat; return g;
+}
+function spikes(g, mat, list) {
+  for (const [x, y, z, rx, rz, len, rad] of list) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(rad, len, 6), mat); c.position.set(x, y, z); c.rotation.set(rx, 0, rz); c.translateY(len / 2); g.add(c);
+  }
+}
+
+// ---- character factory ----
+function makeHuman(gltf, spec) {
+  const root = SkeletonUtils.clone(gltf.scene);
+  const face = faceTexture(spec.face || {});
+  const mat = regionMaterial(face);
+  root.traverse(o => { if (o.isSkinnedMesh) { o.material = mat; o.castShadow = true; o.frustumCulled = false; } });
+  const head = boneHolder(root, 'mixamorigHead'), chest = boneHolder(root, 'mixamorigSpine2'), handR = boneHolder(root, 'mixamorigRightHand'), hips = boneHolder(root, 'mixamorigHips');
+  const r = { root, mat, head, chest, handR, hips, acc: {}, mats: {} };
+  spec.hair?.(r);
+  addAccessories(r);
+  spec.extra?.(r);
+  root.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.castShadow = true; });
+  head.parent.scale.setScalar(1.3);
+  if (spec.female) root.scale.set(0.92, 0.97, 0.92);
+  const mixer = new THREE.AnimationMixer(root), clip = n => gltf.animations.find(a => a.name === n);
+  r.mixer = mixer; r.actions = { run: mixer.clipAction(clip('run')), idle: mixer.clipAction(clip('idle')) };
+  for (const a of Object.values(r.actions)) a.play();
+  r.setRun = w => { r.actions.run.setEffectiveWeight(w); r.actions.idle.setEffectiveWeight(1 - w); };
+  r.setRun(0);
+  r.outfit = o => applyOutfit(mat, o);
+  r.outfit(spec.outfit);
+  return r;
+}
+function addAccessories(r) {
+  const gold = std(0xffc83a, { metalness: 1, roughness: 0.22 });
+  const chain = new THREE.Group(); r.chest.add(chain); r.acc.chain = chain;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 28), gold); ring.scale.set(1, 1.25, 1); ring.rotation.x = Math.PI / 2 - 1.0; ring.position.set(0, 1.45, 0.06); chain.add(ring);
+  const pend = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.045, 0.01), gold); pend.position.set(0, 1.33, 0.135); chain.add(pend);
+  const shades = new THREE.Group(); r.head.add(shades); r.acc.shades = shades;
+  const lens = std(0x050508, { metalness: 0.9, roughness: 0.05 });
+  for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.03, 0.01), lens); l.position.set(s * 0.033, 1.662, 0.126); shades.add(l); }
+  const br = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.008, 0.008), lens); br.position.set(0, 1.676, 0.126); shades.add(br);
+  const crown = new THREE.Group(); crown.position.set(0, 1.8, 0); r.head.add(crown); r.acc.crown = crown;
+  crown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.07, 0.04, 18, 1, true), gold));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.05, 4), gold); c.position.set(Math.cos(a) * 0.072, 0.04, Math.sin(a) * 0.072); crown.add(c); }
+  for (const a of Object.values(r.acc)) a.visible = false;
+}
+
+// ===== rider looks =====
+const SKIN = { light: 0xf2c6a4, fair: 0xf6d4bc, tan: 0xe2a77c, olive: 0xd8a27a, brown: 0x8a5a3a };
+function longHair(r, col, o = {}) {
+  const mat = std(col, { roughness: 0.7 }); r.mats.hair = mat;
+  const g = hairCap(mat, { theta: 1.5, w: 1.08, h: 1.02, d: 1.06, y: 1.67, tilt: -0.1 }); r.head.add(g);
+  const back = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, o.len ?? 0.3, 4, 12), mat); back.scale.set(1.15, 1, 0.55); back.position.set(0, 1.62 - (o.len ?? 0.3) / 2 + 0.05, -0.075); r.head.add(back);
+  for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.17, 4, 8), mat); side.position.set(s * 0.088, 1.6, -0.01); r.head.add(side); }
+  if (o.bangs) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.04), mat); b.position.set(0, 1.735, 0.115); b.rotation.x = 0.2; r.head.add(b); }
+  return mat;
+}
+const RIDERS = {
+  'DONALD TRUMP': {
+    outfit: { skin: 0xe8a070, hair: 0xf0d080, top: 0x1a2342, pants: 0x1a2342, shoes: 0x0c0c0c, inner: 0xffffff, vneck: 0.32, innerW: 0.075, tieOn: 1, tie: 0xc0102a, hairFront: 1.75, hairBack: 1.62 },
+    face: { iris: '#4a7ab0', brow: '#e0c080', browW: 5, lips: '#c07060', eyeH: 6, shadow: 'rgba(255,255,255,0.18)' },
+    hair(r) {
+      const mat = r.mats.hair = std(0xf0d080, { roughness: 0.55 }); r.head.add(hairCap(mat, { w: 1.08, h: 1.0, d: 1.08, y: 1.675 }));
+      const sw = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.12, 4, 10), mat); sw.rotation.z = Math.PI / 2 + 0.25; sw.position.set(0.01, 1.775, 0.08); sw.scale.set(1, 1, 0.7); r.head.add(sw);
+    },
+  },
+  'CLAVICULAR': {
+    outfit: { skin: SKIN.light, hair: 0x6a4428, top: 0x111114, pants: 0x3a4f78, shoes: 0xf2f2f2, sleeveX: 0.3, hairFront: 1.74, hairBack: 1.6 },
+    face: { iris: '#3a80c8', brow: '#4a3020', browW: 7, browTilt: 4, eyeH: 6, jaw: true, beard: { c: 'rgba(90,60,40,1)', a: 0.18 } },
+    hair(r) {
+      const mat = r.mats.hair = std(0x6a4428, { roughness: 0.6 }); r.head.add(hairCap(mat, { w: 1.06, d: 1.07 }));
+      const q = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.1, 4, 10), mat); q.rotation.set(1.2, 0, Math.PI / 2 - 0.2); q.position.set(0.01, 1.78, 0.07); q.scale.set(1.2, 1, 0.8); r.head.add(q);
+    },
+  },
+  'ANDREW TATE': {
+    outfit: { skin: 0xdcae88, top: 0x121214, pants: 0x121214, shoes: 0x0a0a0a, sleeveX: 0.3 },
+    face: { iris: '#4a6a4a', brow: '#2a2018', browW: 7, beard: { c: '#2a2018', a: 0.9 }, lips: '#9a5a4a', eyeH: 7 },
+    extra(r) {
+      const cig = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 8), std(0x6a4020)); cig.rotation.x = Math.PI / 2 - 0.15; cig.position.set(0.03, 1.598, 0.17); r.head.add(cig);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), glowMat(3, 0.9, 0.2)); tip.position.set(0.03, 1.605, 0.215); r.head.add(tip); r.cigTip = tip;
+    },
+  },
+  'WIZARD LIZ': {
+    female: true,
+    outfit: { skin: SKIN.fair, hair: 0xf0d8a0, top: 0xff6fb5, sleeve: 0xff6fb5, pants: 0xf4f0f8, shoes: 0xf4f0f8, sleeveX: 0.19, topY: 1.12, waistY: 1.02, pantsY: 0.72, shoeY: 0.16, hairFront: 1.76, hairBack: 1.58 },
+    face: { iris: '#3a78c8', brow: '#a08050', browW: 4, lips: '#e0607a', lashW: 4, wing: true, shadow: 'rgba(230,120,200,0.25)', blush: 'rgba(255,110,140,0.22)', smile: true },
+    hair(r) { longHair(r, 0xf0d8a0, { len: 0.34 }); },
+    extra(r) {
+      const ph = new THREE.Group(); r.handR.add(ph); ph.position.set(-0.76, 1.44, 0.04);
+      ph.add(new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.13, 0.065), std(0xf0c0d0, { metalness: 0.6, roughness: 0.3 })));
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.055), glowMat(1.6, 1.6, 2)); scr.rotation.y = -Math.PI / 2; scr.rotation.z = Math.PI / 2; scr.position.x = -0.007; ph.add(scr);
+    },
+  },
+  'MYRON': {
+    outfit: { skin: 0xd2a07a, hair: 0x15110e, top: 0x6a6e78, sleeve: 0x6a6e78, pants: 0x18181c, shoes: 0xf2f2f2, sleeveX: 0.68, hairFront: 1.745, hairBack: 1.6 },
+    face: { iris: '#2a1a10', brow: '#15110e', browW: 7, beard: { c: '#15110e', a: 0.95, full: true }, eyeH: 7 },
+    hair(r) { const mat = r.mats.hair = std(0x15110e, { roughness: 0.9 }); r.head.add(hairCap(mat, { w: 1.03, h: 0.96, d: 1.03 })); },
+  },
+  'THE WEEKND': {
+    outfit: { skin: 0x7a4e30, hair: 0x0c0a08, top: 0xc8101e, pants: 0x111114, shoes: 0x0a0a0a, hands: 0x111114, inner: 0x0a0a0c, vneck: 0.3, innerW: 0.07, hairFront: 1.745, hairBack: 1.6 },
+    face: { iris: '#1a1008', brow: '#0a0806', browW: 6, goatee: '#0c0a08', lips: '#6a3a30', eyeH: 6, blush: 'rgba(0,0,0,0)' },
+    hair(r) { const mat = r.mats.hair = std(0x0c0a08, { roughness: 0.95 }); r.head.add(hairCap(mat, { w: 1.08, h: 1.02, d: 1.07 })); },
+  },
+  'LISA': {
+    female: true,
+    outfit: { skin: SKIN.fair, hair: 0x3a2418, top: 0x111114, sleeve: 0x111114, pants: 0xff5fa8, shoes: 0x111114, shoeY: 0.4, sleeveX: 0.19, topY: 1.12, waistY: 1.03, pantsY: 0.76, hairFront: 1.76, hairBack: 1.58 },
+    face: { iris: '#2a1a10', brow: '#3a2418', browW: 4, lips: '#d0506a', lashW: 4, wing: true, eyeW: 18, eyeH: 7, blush: 'rgba(255,110,140,0.2)', shadow: 'rgba(160,80,120,0.2)' },
+    hair(r) { longHair(r, 0x3a2418, { len: 0.36, bangs: true }); },
+  },
+};
+
+const GLTF = null;
 const W_SYNTH = {
   hor: 0x2a0740, mid: [0.10, 0.01, 0.20], top: [0.01, 0, 0.035], glow: [1, 0.2, 0.5], sun: [[1, 0.05, 0.55], [1, 0.85, 0.25]], stripes: 1, halo: [1, 0.25, 0.6], stars: 0.8,
   ground: { base: [0.03, 0, 0.06], road: [0.015, 0, 0.05], line: [1, 0.08, 0.75], lineR: [0.15, 0.9, 1], edge: [0.3, 1, 1], grid: 1 },
@@ -565,7 +795,7 @@ const W_NAMEK = {
     else { const h = rand(6, 16), r = mesh(M.spire, M.rock, sd * rand(3, 10), h / 2, rand(-6, 6)); r.scale.set(rand(1, 2.2), h, rand(1, 2.2)); g.add(r); }
   },
   block(col) { const M = this.M(), core = new THREE.Group(); core.add(new THREE.Mesh(M.boulder, M.stone), new THREE.LineSegments(new THREE.EdgesGeometry(M.boulder), new THREE.LineBasicMaterial({ color: col }))); return blockOf(col, core); },
-  orb() { const M = this.M(), o = new THREE.Group(); o.add(new THREE.Mesh(M.dball, M.dballMats[Math.floor(Math.random() * 7)])); return o; },
+  orb() { const o = new THREE.Group(); o.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.6, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 2.6, 3.2) }))); return o; },
 };
 
 const W_LEAF = {
@@ -577,7 +807,7 @@ const W_LEAF = {
     trunk: new THREE.CylinderGeometry(0.25, 0.35, 1, 6), cone: new THREE.ConeGeometry(1.8, 3, 7), bark: std(0x5a3a22), leaf: std(0x2f6a2a, { flatShading: true }),
     post: new THREE.BoxGeometry(0.4, 5, 0.4), beam: new THREE.BoxGeometry(5.4, 0.45, 0.6), red: std(0xc8281e), lamp: new THREE.BoxGeometry(0.6, 0.8, 0.6), lampMat: glowMat(3, 0.8, 0.2),
     log: new THREE.CylinderGeometry(1.0, 1.1, 2.4, 10), wood: std(0x8a5a32, { flatShading: true }), rope: new THREE.TorusGeometry(1.08, 0.08, 6, 18), tag: new THREE.PlaneGeometry(0.5, 0.9),
-    tagMat: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.5, 1.2), side: THREE.DoubleSide, map: canvasTex(32, 64, (x, w, h) => { x.fillStyle = '#f4ead0'; x.fillRect(0, 0, w, h); x.fillStyle = '#c01010'; x.font = 'bold 22px serif'; x.fillText('封', 5, 26); x.fillText('爆', 5, 54); }) }),
+    tagMat: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.5, 1.2), side: THREE.DoubleSide, map: canvasTex(32, 64, (x, w, h) => { x.fillStyle = '#f4ead0'; x.fillRect(0, 0, w, h); x.fillStyle = '#c01010'; x.font = 'bold 22px serif'; x.fillRect(8, 10, 16, 4); x.fillRect(8, 30, 16, 4); x.fillRect(8, 50, 16, 4); }) }),
   })),
   prop(g, sd, i) {
     const M = this.M();
@@ -837,11 +1067,142 @@ const W_STAGE = {
   orb() { const M = this.M(), o = new THREE.Group(); o.add(mesh(M.heart, M.heartMat)); return o; },
 };
 W_SYNTH.boss = { name: 'MOTHERSHIP', head: 0x1a1a2e, eye: [3, 0.2, 0.3], horns: 0x30304a };
-W_NAMEK.boss = { name: 'FRIEZA', head: 0xf2eef4, dome: 0x7a2a9e, eye: [3, 0.1, 0.2] };
-W_LEAF.boss = { name: 'KURAMA', head: 0xe8601a, ears: 0xe8601a, eye: [3, 0.2, 0.1], teeth: true };
+W_NAMEK.boss = { name: 'VOID KING', head: 0x2a1840, horns: 0x9ad0ff, eye: [0.3, 3, 1.2], teeth: true };
+W_LEAF.boss = { name: 'THE ONI', head: 0xb01c2a, horns: 0xf4ead0, eye: [3, 2.4, 0.3], teeth: true };
 W_GOLD.boss = { name: 'FAKE NEWS', head: 0x1a1a22, screen: true, eye: [3, 0.3, 0.2] };
-W_NYC.boss = { name: 'VENOM', head: 0x0c0c12, eye: [3, 3, 3], teeth: true, bigEyes: true };
+W_NYC.boss = { name: 'THE SHADOW', head: 0x0c0c12, eye: [3, 3, 3], teeth: true };
 W_GYM.boss = { name: 'GIGACHAD', head: 0x9a9aa2, jaw: true, eye: [0.6, 2.4, 3.2] };
+
+// ---------- iconic obstacle library (origin on the ground; low = jumpable) ----------
+const P = { box: new THREE.BoxGeometry(1, 1, 1), rbox: new RoundedBoxGeometry(1, 1, 1, 2, 0.1), cyl: new THREE.CylinderGeometry(1, 1, 1, 22), cone: new THREE.ConeGeometry(1, 1, 22), sph: new THREE.SphereGeometry(1, 22, 14), dome: new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), tor: new THREE.TorusGeometry(1, 0.08, 8, 32), plane: new THREE.PlaneGeometry(1, 1), rock: new THREE.DodecahedronGeometry(1, 0), disc: new THREE.CircleGeometry(1, 28) };
+const pm = (geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m; };
+const _mc = {};
+const sm = (hex, metal = 0.1, rough = 0.5) => _mc[hex + '|' + metal + '|' + rough] || (_mc[hex + '|' + metal + '|' + rough] = std(hex, { metalness: metal, roughness: rough }));
+const gm = (r, g, b) => _mc['g' + r + g + b] || (_mc['g' + r + g + b] = glowMat(r, g, b));
+const GOLD = () => sm(0xffc83a, 1, 0.22), CHROME = () => sm(0xd8e0e8, 1, 0.2), BLACK = () => sm(0x121216, 0.5, 0.4);
+function label(text, bg = '#111', fg = '#fff', w = 256, h = 128, draw) {
+  const k = 'L' + text + bg + fg + w + h; if (_mc[k]) return _mc[k];
+  return _mc[k] = new THREE.MeshBasicMaterial({ transparent: bg.startsWith('rgba'), color: new THREE.Color(1.15, 1.15, 1.15), map: canvasTex(w, h, (x) => {
+    x.fillStyle = bg; x.fillRect(0, 0, w, h); if (draw) draw(x, w, h);
+    const lines = text.split('\n'); let fs = Math.min(h / lines.length * 0.8, 200); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = fg;
+    x.font = '900 ' + fs + 'px Impact, Arial Black, sans-serif'; const mw = Math.max(...lines.map(l => x.measureText(l).width)); if (mw > w * 0.9) { fs *= w * 0.9 / mw; x.font = '900 ' + fs + 'px Impact, Arial Black, sans-serif'; }
+    lines.forEach((l, i) => x.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * fs * 1.05));
+  }) });
+}
+const obj = (low, ...kids) => { const g = new THREE.Group(); g.add(...kids); g.userData.low = low; return g; };
+const legacy = (W, _low, s = 1, fn = 'block') => col => {
+  const b = W[fn](col), bb = new THREE.Box3().setFromObject(b), sz = bb.getSize(new THREE.Vector3());
+  s = Math.min(s, 2.7 / Math.max(sz.x, 0.01)); b.scale.setScalar(s); b.position.set(-(bb.min.x + bb.max.x) / 2 * s, -bb.min.y * s, 0);
+  return obj(sz.y * s <= 1.45, b);
+};
+const O = {
+  sign: (t, bg, fg, frame = 0x121216) => () => obj(false, pm(P.rbox, sm(frame, 0.5, 0.4), 0, 1.35, 0, 2.6, 2.7, 0.25), pm(P.plane, label(t, bg, fg, 256, 256), 0, 1.4, 0.13, 2.35, 2.4, 1)),
+  cabinet: (t, bg, fg, hex) => () => obj(false, pm(P.rbox, sm(hex, 0.3, 0.4), 0, 1.35, 0, 2.1, 2.7, 1.3), pm(P.plane, label(t, bg, fg, 200, 256), 0, 1.45, 0.66, 1.8, 2.2, 1)),
+  crate: (t, bg, fg, hex) => () => obj(true, pm(P.rbox, sm(hex, 0.1, 0.6), 0, 0.55, 0, 2.3, 1.1, 1.5), pm(P.plane, label(t, bg, fg, 256, 112), 0, 0.57, 0.76, 2.1, 0.9, 1)),
+  barrier: (t, bg, fg) => () => obj(true, pm(P.rbox, sm(0xe8e8e8, 0.2, 0.5), 0, 0.5, 0, 2.7, 1.0, 0.35), pm(P.plane, label(t, bg, fg, 320, 96), 0, 0.52, 0.18, 2.6, 0.8, 1), pm(P.box, BLACK(), -1.1, 0.1, 0, 0.3, 0.2, 0.9), pm(P.box, BLACK(), 1.1, 0.1, 0, 0.3, 0.2, 0.9)),
+  phone: (t, bg, fg) => () => obj(false, pm(P.rbox, sm(0x16161c, 0.8, 0.25), 0, 1.5, 0, 1.6, 2.9, 0.22), pm(P.plane, label(t, bg, fg, 160, 300), 0, 1.5, 0.115, 1.42, 2.7, 1)),
+  monitor: (t, bg, fg) => () => obj(false, pm(P.cyl, BLACK(), 0, 0.06, 0, 0.6, 0.12, 0.4), pm(P.box, BLACK(), 0, 0.5, 0, 0.16, 0.9, 0.12), pm(P.rbox, BLACK(), 0, 1.75, 0, 2.7, 1.7, 0.16), pm(P.plane, label(t, bg, fg, 256, 150), 0, 1.75, 0.085, 2.5, 1.5, 1)),
+  can: (t, bg, fg, r = 0.7, h = 1.2, lid = 0x222222) => () => obj(h <= 1.3, pm(P.cyl, label(t.replace('\n', ' ') + '   ' + t.replace('\n', ' '), bg, fg, 512, 128), 0, h / 2, 0, r, h, r), pm(P.cyl, sm(lid, 0.4, 0.4), 0, h + 0.06, 0, r * 1.03, 0.14, r * 1.03)),
+  ball: (mat, r = 0.62) => () => { const b = pm(P.sph, mat, 0, r, 0, r); const g = obj(true, b); g.userData.roll = b; return g; },
+  trophy: () => obj(false, pm(P.cyl, BLACK(), 0, 0.2, 0, 0.6, 0.4, 0.6), pm(P.cyl, GOLD(), 0, 0.85, 0, 0.14, 0.9, 0.14), (m => (m.rotation.x = Math.PI, m))(pm(P.cone, GOLD(), 0, 1.85, 0, 0.75, 1.3, 0.75)), pm(P.tor, GOLD(), -0.75, 1.9, 0, 0.3), pm(P.tor, GOLD(), 0.75, 1.9, 0, 0.3), pm(P.cyl, GOLD(), 0, 2.5, 0, 0.76, 0.06, 0.76)),
+  rocket: () => { const g = obj(false, pm(P.cyl, sm(0xf2f2f6, 0.6, 0.25), 0, 1.5, 0, 0.5, 2.2, 0.5), pm(P.cone, sm(0xf2f2f6, 0.6, 0.25), 0, 3.05, 0, 0.5, 0.9, 0.5), pm(P.sph, gm(0.5, 1.6, 3), 0, 2.0, 0.42, 0.18), pm(P.cone, gm(3, 1.4, 0.3), 0, 0.2, 0, 0.35, -0.5, 0.35)); for (let k = 0; k < 3; k++) { const f = pm(P.box, sm(0x20242c, 0.6, 0.3), 0, 0.7, 0, 0.08, 0.9, 0.6); f.rotation.y = k * 2.094; f.translateZ(0.6); g.add(f); } return g; },
+  ringLight: () => obj(false, pm(P.cyl, BLACK(), 0, 0.05, 0, 0.5, 0.1, 0.5), pm(P.cyl, BLACK(), 0, 0.6, 0, 0.05, 1.2, 0.05), pm(P.tor, gm(3, 2.8, 2.6), 0, 2.0, 0, 0.95, 0.95, 1.6), pm(P.rbox, sm(0x16161c, 0.8, 0.25), 0, 2.0, 0, 0.42, 0.8, 0.08), pm(P.plane, gm(1.4, 0.6, 1.2), 0, 2.0, 0.045, 0.36, 0.7, 1)),
+  camera: () => { const g = obj(false, pm(P.rbox, BLACK(), 0, 2.0, 0, 1.3, 0.9, 0.7), pm(P.box, BLACK(), -0.3, 2.55, 0, 0.5, 0.2, 0.4), pm(P.sph, gm(3, 0.2, 0.2), 0.45, 2.55, 0.2, 0.08)); const l = pm(P.cyl, sm(0x0a0a0c, 0.9, 0.15), 0, 2.0, 0.6, 0.38, 0.6, 0.38); l.rotation.x = Math.PI / 2; const gl = pm(P.disc, gm(0.4, 0.7, 1.6), 0, 2.0, 0.91, 0.28); g.add(l, gl); for (let k = 0; k < 3; k++) { const leg = pm(P.cyl, CHROME(), 0, 0.8, 0, 0.04, 1.7, 0.04); leg.rotation.y = k * 2.094; leg.rotation.z = 0.35; leg.position.set(Math.cos(k * 2.094) * 0.3, 0.8, -Math.sin(k * 2.094) * 0.3); g.add(leg); } return g; },
+  lipstick: () => { const t = pm(P.cyl, sm(0xe0204a, 0.2, 0.3), 0, 2.2, 0, 0.36, 0.9, 0.36); return obj(false, pm(P.cyl, GOLD(), 0, 0.6, 0, 0.55, 1.2, 0.55), pm(P.cyl, CHROME(), 0, 1.5, 0, 0.48, 0.6, 0.48), t, (m => (m.rotation.z = 0.5, m))(pm(P.cyl, sm(0xe0204a, 0.2, 0.3), 0.04, 2.66, 0, 0.36, 0.12, 0.36))); },
+  bag: (hex, t, fg) => () => obj(true, pm(P.rbox, sm(hex, 0.1, 0.5), 0, 0.55, 0, 1.7, 1.1, 0.8), pm(P.plane, label(t, 'rgba(0,0,0,0)', fg, 200, 128), 0, 0.55, 0.41, 1.5, 0.9, 1), pm(P.tor, GOLD(), 0, 1.15, 0, 0.35, 0.35, 0.8)),
+  king: (hex = 0x16161c) => () => obj(false, pm(P.cyl, sm(hex, 0.6, 0.25), 0, 0.15, 0, 0.75, 0.3, 0.75), pm(P.cone, sm(hex, 0.6, 0.25), 0, 1.0, 0, 0.6, 1.9, 0.6), pm(P.cyl, sm(hex, 0.6, 0.25), 0, 1.75, 0, 0.45, 0.12, 0.45), pm(P.sph, sm(hex, 0.6, 0.25), 0, 2.05, 0, 0.36), pm(P.box, GOLD(), 0, 2.6, 0, 0.1, 0.5, 0.1), pm(P.box, GOLD(), 0, 2.65, 0, 0.34, 0.1, 0.1)),
+  shuriken: () => { const s = new THREE.Group(); for (let k = 0; k < 4; k++) { const c = pm(P.cone, CHROME(), 0, 0, 0, 0.28, 1.2, 0.06); c.rotation.z = k * Math.PI / 2; c.translateY(0.6); s.add(c); } s.add(pm(P.tor, BLACK(), 0, 0, 0, 0.2)); s.position.y = 1.35; const g = obj(false, s, pm(P.cyl, sm(0x5a3a22), 0, 0.3, 0, 0.12, 0.6, 0.12)); g.userData.spinZ = s; return g; },
+  ramen: () => { const b = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.6, 0.8, 24), sm(0xf4f0e8, 0.1, 0.3)); b.position.y = 0.4; const band = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.0, 0.16, 24, 1, true), sm(0xc8281e)); band.position.y = 0.72; const top = pm(P.cyl, sm(0xf2c860, 0, 0.6), 0, 0.8, 0, 1.0, 0.04, 1.0); const maki = pm(P.cyl, label('@', '#fff', '#f070a0', 64, 64), 0.35, 0.86, 0.2, 0.3, 0.06, 0.3); const egg = pm(P.sph, sm(0xfff4d8), -0.4, 0.86, -0.1, 0.24, 0.1, 0.3); const ch = pm(P.cyl, sm(0x5a3a22), 0.2, 1.05, -0.3, 0.03, 1.6, 0.03); ch.rotation.z = 1.1; return obj(true, b, band, top, maki, egg, ch); },
+  scroll: () => { const s = pm(P.cyl, sm(0x2f6a2a, 0.1, 0.6), 0, 0.55, 0, 0.55, 2.4, 0.55); s.rotation.z = Math.PI / 2; const e1 = pm(P.cyl, sm(0xe8dcc0), 0, 0.55, 0, 0.42, 2.7, 0.42); e1.rotation.z = Math.PI / 2; return obj(true, s, e1, pm(P.plane, label('\u5fcd', '#f4ead0', '#c01010', 64, 64), 0, 0.6, 0.56, 0.7, 0.7, 1)); },
+  disco: () => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.85, 2), std(0xe8e8f0, { metalness: 1, roughness: 0.08, flatShading: true, envMapIntensity: 1.6 })); b.position.y = 1.9; const g = obj(false, b, pm(P.cyl, BLACK(), 0, 0.5, 0, 0.1, 1.0, 0.1), pm(P.cyl, BLACK(), 0, 0.06, 0, 0.6, 0.12, 0.6)); g.userData.spinY = b; return g; },
+  vinyl: (hex = 0xffc83a) => () => { const d = pm(P.cyl, sm(hex, 1, 0.25), 0, 1.4, 0, 1.25, 0.08, 1.25); d.rotation.x = Math.PI / 2; const l = pm(P.cyl, sm(0x16161c), 0, 1.4, 0, 0.45, 0.1, 0.45); l.rotation.x = Math.PI / 2; const g = obj(false, d, l, pm(P.box, BLACK(), 0, 0.08, 0, 1.6, 0.16, 0.5)); g.userData.spinZ2 = d; return g; },
+  column: (hex = 0xe8e4dc) => () => obj(false, pm(P.rbox, sm(hex, 0, 0.5), 0, 0.15, 0, 1.5, 0.3, 1.5), pm(P.cyl, sm(hex, 0, 0.5), 0, 1.45, 0, 0.55, 2.3, 0.55), pm(P.rbox, sm(hex, 0, 0.5), 0, 2.75, 0, 1.5, 0.3, 1.5)),
+  dice: () => { const d = pm(P.rbox, label('\u25cf \u25cf\n\u25cf \u25cf', '#f4f4f4', '#c01020', 128, 128), 0, 0.6, 0, 1.2); d.rotation.y = 0.3; return obj(true, d, pm(P.rbox, label('\u25cf\n\u25cf\n\u25cf', '#c01020', '#f4f4f4', 128, 128), 1.0, 0.4, 0.3, 0.8)); },
+  button: (t = 'PUSH') => () => obj(true, pm(P.cyl, sm(0x8a8a94, 0.8, 0.3), 0, 0.2, 0, 1.15, 0.4, 1.15), pm(P.cyl, sm(0xe01020, 0.2, 0.25), 0, 0.6, 0, 0.95, 0.5, 0.95), pm(P.dome, sm(0xe01020, 0.2, 0.25), 0, 0.84, 0, 0.95, 0.3, 0.95)),
+  cones: () => obj(true, ...[-0.85, 0, 0.85].flatMap(x => [pm(P.cone, sm(0xff6a10, 0, 0.5), x, 0.6, 0, 0.32, 1.1, 0.32), pm(P.cyl, sm(0xf4f4f4), x, 0.62, 0, 0.19, 0.16, 0.19), pm(P.box, sm(0xff6a10, 0, 0.5), x, 0.04, 0, 0.75, 0.08, 0.75)])),
+  cigar: () => { const c = pm(P.cyl, sm(0x6a4020, 0, 0.8), 0, 0.45, 0, 0.4, 2.5, 0.4); c.rotation.z = Math.PI / 2; const b = pm(P.cyl, GOLD(), 0.5, 0.45, 0, 0.42, 0.3, 0.42); b.rotation.z = Math.PI / 2; const t = pm(P.cyl, gm(3, 0.9, 0.2), -1.28, 0.45, 0, 0.38, 0.08, 0.38); t.rotation.z = Math.PI / 2; return obj(true, c, b, t); },
+  lightstick: (hex = [3.2, 0.6, 1.6]) => () => obj(false, pm(P.cyl, sm(0x16161c, 0.5, 0.3), 0, 0.9, 0, 0.14, 1.8, 0.14), (m => (m.rotation.z = Math.PI / 2, m))(pm(P.cyl, gm(...hex), 0, 2.1, 0, 0.42, 1.5, 0.42)), pm(P.sph, gm(...hex), -0.75, 2.1, 0, 0.42), pm(P.sph, gm(...hex), 0.75, 2.1, 0, 0.42)),
+  goal: () => { const w = sm(0xf4f4f4, 0.2, 0.4); const net = pm(P.plane, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, map: canvasTex(64, 64, (x) => { x.strokeStyle = '#fff'; x.lineWidth = 2; for (let k = 0; k <= 64; k += 8) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k, 64); x.moveTo(0, k); x.lineTo(64, k); x.stroke(); } }) }), 0, 1.2, -0.5, 2.7, 2.4, 1); return obj(false, pm(P.cyl, w, -1.35, 1.2, 0, 0.07, 2.4, 0.07), pm(P.cyl, w, 1.35, 1.2, 0, 0.07, 2.4, 0.07), (m => (m.rotation.z = Math.PI / 2, m))(pm(P.cyl, w, 0, 2.4, 0, 0.07, 2.8, 0.07)), net); },
+  pod: () => obj(false, pm(P.sph, sm(0xf2f2f2, 0.3, 0.3), 0, 1.25, 0, 1.25), pm(P.disc, sm(0xc0182a, 0.9, 0.1), 0, 1.4, 1.24, 0.5), pm(P.tor, sm(0x8a8a94, 0.8, 0.3), 0, 1.4, 1.2, 0.52)),
+  house: () => obj(false, pm(P.dome, sm(0xf4f0e4, 0, 0.6), 0, 0, 0, 1.3, 2.4, 1.3), pm(P.disc, sm(0x3a2a20), 0, 0.7, 1.2, 0.4, 0.7, 1), pm(P.cone, sm(0x5ac86a), 0, 2.6, 0, 0.12, 0.6, 0.12)),
+  cloud: () => obj(true, ...[[-0.7, 0.45, 0, 0.5], [0, 0.6, 0, 0.65], [0.7, 0.45, 0, 0.5], [0.3, 0.4, 0.4, 0.45], [-0.3, 0.4, 0.4, 0.45]].map(([x, y, z, r]) => pm(P.sph, sm(0xffd840, 0, 0.9), x, y, z, r, r * 0.8, r))),
+  web: () => obj(false, pm(P.cyl, BLACK(), -1.35, 1.4, 0, 0.08, 2.8, 0.08), pm(P.cyl, BLACK(), 1.35, 1.4, 0, 0.08, 2.8, 0.08), pm(P.plane, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.8), transparent: true, side: THREE.DoubleSide, map: canvasTex(128, 128, (x) => { x.strokeStyle = '#fff'; x.lineWidth = 2; for (let a = 0; a < 12; a++) { x.beginPath(); x.moveTo(64, 64); x.lineTo(64 + Math.cos(a / 12 * 6.28) * 90, 64 + Math.sin(a / 12 * 6.28) * 90); x.stroke(); } for (let r = 12; r < 90; r += 12) { x.beginPath(); x.arc(64, 64, r, 0, 6.28); x.stroke(); } }) }), 0, 1.4, 0, 2.7, 2.7, 1)),
+  hydrant: () => obj(true, pm(P.cyl, sm(0xd01820, 0.3, 0.35), 0, 0.5, 0, 0.3, 1.0, 0.3), pm(P.dome, sm(0xd01820, 0.3, 0.35), 0, 1.0, 0, 0.32), (m => (m.rotation.z = Math.PI / 2, m))(pm(P.cyl, sm(0xd01820, 0.3, 0.35), 0, 0.65, 0, 0.14, 1.0, 0.14)), pm(P.cyl, sm(0xd01820, 0.3, 0.35), 0, 0.06, 0, 0.42, 0.12, 0.42)),
+  owl: () => obj(false, pm(P.sph, GOLD(), 0, 1.2, 0, 0.9, 1.2, 0.75), pm(P.sph, sm(0x16161c, 0.6, 0.2), -0.34, 1.75, 0.6, 0.26), pm(P.sph, sm(0x16161c, 0.6, 0.2), 0.34, 1.75, 0.6, 0.26), pm(P.cone, GOLD(), -0.5, 2.45, 0, 0.2, 0.5, 0.2), pm(P.cone, GOLD(), 0.5, 2.45, 0, 0.2, 0.5, 0.2), (m => (m.rotation.x = Math.PI / 2, m))(pm(P.cone, sm(0x16161c), 0, 1.5, 0.78, 0.12, 0.3, 0.12))),
+  chair: (hex = 0xd01820) => () => obj(false, pm(P.cyl, BLACK(), 0, 0.08, 0, 0.7, 0.1, 0.7), pm(P.cyl, CHROME(), 0, 0.4, 0, 0.08, 0.6, 0.08), pm(P.rbox, BLACK(), 0, 0.8, 0.1, 1.3, 0.3, 1.2), pm(P.rbox, BLACK(), 0, 1.9, -0.4, 1.3, 2.0, 0.3), pm(P.rbox, sm(hex, 0.1, 0.5), 0, 1.9, -0.24, 0.6, 1.8, 0.06), pm(P.rbox, BLACK(), -0.72, 1.15, 0.1, 0.14, 0.14, 0.9), pm(P.rbox, BLACK(), 0.72, 1.15, 0.1, 0.14, 0.14, 0.9)),
+  truck: () => { const m = sm(0xb8bcc4, 1, 0.3); const top = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.2, 3), m); top.rotation.z = Math.PI / 2; top.rotation.y = 0; top.position.set(0, 0.95, 0.2); top.scale.set(0.55, 1, 2.4); const g = obj(true, pm(P.box, m, 0, 0.55, 0, 2.2, 0.55, 4.2), top, pm(P.box, gm(3, 3, 2.8), 0, 0.72, 2.11, 2.1, 0.06, 0.02)); for (const sx of [-1, 1]) for (const sz of [-1.4, 1.4]) { const w = pm(P.cyl, sm(0x0c0c0c), sx * 1.05, 0.38, sz, 0.38, 0.3, 0.38); w.rotation.z = Math.PI / 2; g.add(w); } return g; },
+  rock: (hex) => () => obj(true, pm(P.rock, std(hex, { flatShading: true, roughness: 0.9 }), 0, 0.55, 0, 1.1, 0.75, 0.9)),
+  cap: (hex = 0xd01820, t = '') => () => obj(true, pm(P.dome, sm(hex, 0, 0.8), 0, 0.1, -0.1, 1.0, 0.95, 1.0), (m => (m.rotation.x = -Math.PI / 2, m))(pm(P.disc, sm(hex, 0, 0.8), 0, 0.12, 0.75, 0.85, 0.75, 1)), pm(P.cyl, sm(hex, 0, 0.8), 0, 0.06, 0.75, 0.85, 0.1, 0.75), pm(P.plane, label(t || '\u2605', 'rgba(0,0,0,0)', '#fff', 128, 64), 0, 0.55, 0.92, 1.0, 0.45, 1)),
+  couch: (hex = 0x8a1a22) => () => obj(true, pm(P.rbox, sm(hex, 0, 0.8), 0, 0.4, 0.1, 2.6, 0.5, 1.2), pm(P.rbox, sm(hex, 0, 0.8), 0, 0.8, -0.45, 2.6, 0.9, 0.35), pm(P.rbox, sm(hex, 0, 0.8), -1.2, 0.65, 0.1, 0.3, 0.7, 1.2), pm(P.rbox, sm(hex, 0, 0.8), 1.2, 0.65, 0.1, 0.3, 0.7, 1.2)),
+  heartSign: () => { const M = W_STAGE.M(); return obj(false, pm(P.cyl, BLACK(), 0, 0.8, 0, 0.07, 1.6, 0.07), pm(M.heart, gm(3.2, 0.5, 1.4), 0, 2.0, 0, 2.0), pm(P.cyl, BLACK(), 0, 0.05, 0, 0.5, 0.1, 0.5)); },
+  statue: () => obj(false, pm(P.rbox, sm(0xd8d8d8, 0, 0.5), 0, 0.3, 0, 1.5, 0.6, 1.2), pm(P.rbox, sm(0xc8c8c8, 0, 0.5), 0, 1.35, 0, 1.3, 1.3, 0.7), pm(P.rbox, sm(0xc8c8c8, 0, 0.5), 0, 2.35, 0.03, 0.62, 0.7, 0.6), pm(P.rbox, sm(0xc8c8c8, 0, 0.5), 0, 2.1, 0.08, 0.72, 0.28, 0.62), pm(P.rbox, sm(0x303030, 0, 0.5), 0, 2.72, 0, 0.66, 0.16, 0.62)),
+};
+const soccerMat = once(() => new THREE.MeshStandardMaterial({ envMap: ENV, envMapIntensity: 0.5, roughness: 0.4, map: canvasTex(256, 128, (x, w, h) => { x.fillStyle = '#f6f6f6'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) { x.beginPath(); const cx = c * 32 + (r % 2 ? 16 : 0) + 8, cy = r * 32 + 16; for (let k = 0; k < 5; k++) x.lineTo(cx + Math.cos(k * 1.257 - 1.57) * 9, cy + Math.sin(k * 1.257 - 1.57) * 9); x.fill(); } }) }));
+const matrixTex = (x, w, h) => { x.fillStyle = '#39ff6a'; x.font = '14px monospace'; for (let c = 0; c < w; c += 12) for (let r = 0; r < h; r += 14) { x.globalAlpha = Math.random(); x.fillText(String.fromCharCode(0x30a0 + Math.random() * 90 | 0), c, r); } x.globalAlpha = 1; };
+const phoneUI = (acc) => (x, w, h) => { x.fillStyle = acc; x.fillRect(0, 0, w, 34); x.fillRect(12, h - 52, w - 24, 34); x.fillStyle = 'rgba(255,255,255,.2)'; x.beginPath(); x.arc(w / 2, 92, 34, 0, 6.28); x.fill(); };
+function tokenOrb(t, bg, fg, glow = 1.6) { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(glow, glow, glow), map: canvasTex(64, 64, (x) => { x.fillStyle = bg; x.fillRect(0, 0, 64, 64); x.fillStyle = fg; x.font = '900 44px Arial Black, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 32, 35); }) }); return () => { const o = new THREE.Group(), c = pm(P.cyl, m, 0, 0, 0, 0.55, 0.14, 0.55); c.rotation.x = Math.PI / 2; o.add(c); return o; }; }
+
+// ---- obstacle sets per world ----
+W_SYNTH.objs = [legacy(W_SYNTH, false), legacy(W_SYNTH, true, 0.48), O.barrier('NEON', '#12002a', '#ff3fd0'), O.sign('DRIFT', '#12002a', '#7ff9ff')];
+W_NAMEK.objs = [legacy(W_NAMEK, false), O.rocket, O.crate('FUEL', '#1d6a6a', '#e8fff8', 0x2a4a5a), O.rock(0x8a7a62), O.can('OXYGEN', '#f4f4f4', '#1d3d9a', 0.6, 1.2, 0x1d3d9a), O.sign('LANDING\nZONE', '#0f8f8a', '#f4f4f4'), O.barrier('NO GRAVITY', '#101830', '#7ff9ff')];
+W_LEAF.objs = [legacy(W_LEAF, false), O.shuriken, O.scroll, O.crate('SMOKE BOMBS', '#2a2a3a', '#c9a0ff', 0x3a2a4a), O.sign('MOON\nDOJO', '#2a2040', '#f4ead0', 0x5a3a22), O.barrier('NINJA ONLY', '#f4ead0', '#c01010')];
+W_GOLD.objs = [legacy(W_GOLD, false), O.cap(0xd01820), O.crate('BALLOTS', '#1c2a6c', '#fff', 0xf0f0f0), O.barrier('THE WALL', '#b8683a', '#fff'), O.sign('YOU ARE\nFIRED', '#b00010', '#fff'), O.cabinet('TOWER', '#1a1408', '#ffd36a', 0xd4a62a), O.can('DIET COLA', '#d0d0d8', '#c01020', 0.6, 1.2, 0xc8c8c8), O.crate('GOLD', '#d4a62a', '#5a3a00', 0xffc83a)];
+W_NYC.objs = [legacy(W_NYC, true, 0.9), O.hydrant, O.cones, O.crate('CITY NEWS', '#f4f4f4', '#111', 0x3a6a3a), O.sign('NO PARKING', '#f4f0e0', '#c01020'), O.cabinet('PIZZA', '#c01020', '#ffe7a0', 0x16161c), O.barrier('NYPD', '#1d3aa0', '#fff')];
+W_GYM.objs = [legacy(W_GYM, true, 0.5), O.can('WHEY', '#111', '#7ff9ff', 0.7, 1.25), O.sign('MOG\nCHECK', '#9fdcff', '#0e2a40', 0x20242c), O.statue, O.crate('BONESMASH', '#16181e', '#e8fbff', 0x16181e), O.can('MEW', '#e8fbff', '#0e2a40', 0.5, 2.6, 0x7ff9ff), O.barrier('JAWLINE ZONE', '#0e2a40', '#e8fbff'), O.cabinet('HUNTER\nEYES', '#061020', '#7ff9ff', 0x20242c)];
+W_DUBAI.objs = [legacy(W_DUBAI, true), O.cigar, O.king(0x16161c), O.cabinet('THE\nMATRIX', '#020a02', '#39ff6a', 0x0a140a), O.crate('CASH', '#1a6a2a', '#d8ffd0', 0x2a8a3a), O.sign('WHAT COLOR\nIS YOUR\nBUGATTI?', '#0b2f9a', '#fff'), O.can('SPARKLING', '#0a3a2a', '#d8ffd0', 0.45, 2.5, 0xffc83a), O.barrier('TOP G ONLY', '#111', '#ffc83a')];
+W_STUDIO.objs = [legacy(W_STUDIO, false), O.couch(0x8a1a22), O.monitor('ON AIR', '#b00010', '#fff'), O.sign('FACTS', '#111', '#ff3040'), O.crate('SUPERCHAT', '#1a6a2a', '#d8ffd0', 0x16161c), O.ringLight, O.barrier('FRESH AND FIT', '#111', '#4a8aff'), O.camera];
+W_VEGAS.objs = [legacy(W_VEGAS, true), O.disco, O.cabinet('7 7 7', '#200006', '#ffd040', 0xb00818), O.dice, O.sign('AFTER\nHOURS', '#100206', '#ff3050'), O.vinyl(0xc01020), O.barrier('STARBOY', '#111', '#ff3050'), O.monitor('XO', '#000', '#ff2040')];
+W_STAGE.objs = [legacy(W_STAGE, false), O.lightstick([3.2, 0.6, 1.6]), O.crate('TOUR', '#111', '#ff5fa8', 0x16161c), O.sign('IN YOUR\nAREA', '#111', '#ff5fa8'), O.heartSign, O.monitor('LALISA', '#ff5fa8', '#111'), O.barrier('VIP', '#ff5fa8', '#111'), O.vinyl(0xff5fa8)];
+
+const W_GLAM = { ...W_MAGIC, hor: 0x8a3a70, mid: [0.3, 0.1, 0.28], top: [0.05, 0.02, 0.1], glow: [1, 0.6, 0.85], sun: [[1, 0.45, 0.7], [1, 0.9, 0.85]], halo: [1, 0.5, 0.8], stars: 0.5,
+  ground: { base: [0.1, 0.04, 0.09], road: [0.16, 0.08, 0.14], line: [1, 0.5, 0.8], lineR: [1, 0.8, 0.9], edge: [1.5, 0.7, 1.1], grid: 0.3 },
+  mtn: { solid: 0x4a2040, wire: [1, 0.5, 0.9], op: 0, h: 0 }, hemi: [0xffe0f0, 0x301828, 0.9], sunCol: 0xffc0e0, colors: [[3, 0.8, 1.8], [3, 2.4, 2.6]], orbColor: [3.2, 0.6, 1.4],
+  boss: { name: 'TOXIC EX', head: 0x3a3a48, eye: [3, 0.3, 0.3], shades: true, arms: 0x2a2a34 },
+  prop(g, sd, i) {
+    const M = W_STUDIO.M();
+    if (i % 3 === 0) { const p = mesh(M.pole, M.black, sd * 1.2, 2, 0); p.scale.y = 4; const r = mesh(M.ring, gm(3, 2.4, 2.6), sd * 1.2, 4.8, 0); r.rotation.y = sd * 0.9; r.scale.setScalar(1.3); g.add(p, r); }
+    else if (i % 3 === 1) { const pn = pm(P.plane, label(['SELF\nLOVE', 'KNOW YOUR\nWORTH', 'THAT\nGIRL', 'QUEEN\nENERGY'][i % 4], '#ff6fb5', '#fff', 256, 256), sd * 4.5, 3.6, 0, 5, 5, 1); pn.rotation.y = -sd * 1.2; g.add(pn); }
+    else { const h = pm(W_STAGE.M().heart, gm(3, 0.6, 1.4), sd * 2.5, 4.5, 0, 2.2); h.rotation.y = -sd * 0.8; g.add(h, pm(P.cyl, M.black, sd * 2.5, 1.7, 0, 0.07, 3.4, 0.07)); }
+  },
+  orb() { const o = new THREE.Group(); o.add(pm(W_STAGE.M().heart, gm(3.2, 0.5, 1.2), 0, 0, 0, 1)); return o; } };
+W_GLAM.objs = [O.phone('LIVE\n\u2665 1.2M', '#201020', '#ff8ac8'), O.ringLight, O.lipstick, O.camera, O.bag(0xff6fb5, 'LUXE', '#fff'), O.bag(0xf4f0e8, 'GLOW', '#c8a040'), O.can('PERFUME', '#ffd0e4', '#a03070', 0.6, 1.2, 0xffc83a), O.sign('KNOW\nYOUR\nWORTH', '#ff6fb5', '#fff', 0xffc83a), O.barrier('NO BROKE BOYS', '#fff', '#e0407a'), O.crate('SKINCARE', '#ffe8f2', '#a03070', 0xffd0e4)];
+
+const stadiumProp = W_STAGE.prop;
+const W_PITCH = { ...W_STAGE, hor: 0x14401e, mid: [0.03, 0.12, 0.06], top: [0.0, 0.02, 0.03], glow: [0.6, 1, 0.6], sun: [[1, 1, 0.9], [1, 1, 1]], stripes: 0, halo: [0.8, 1, 0.8], stars: 0.5,
+  ground: { base: [0.02, 0.1, 0.03], road: [0.04, 0.2, 0.05], line: [0.2, 0.6, 0.2], lineR: [0.9, 1, 0.9], edge: [1.6, 1.6, 1.6], grid: 0.25 }, hemi: [0xe8fff0, 0x0a2010, 0.9], sunCol: 0xffffff,
+  colors: [[3, 0.3, 0.3], [0.4, 2.6, 0.6]], orbColor: [3, 3, 3], boss: { name: 'THE DEFENDERS', head: 0x1a3a8a, eye: [3, 3, 0.4], teeth: true, arms: 0xe8c0a0 },
+  orb() { const o = new THREE.Group(); o.add(pm(P.sph, soccerMat(), 0, 0, 0, 0.5)); return o; } };
+W_PITCH.objs = [O.goal, O.ball(soccerMat(), 0.75), O.trophy, O.cones, O.sign('SIUUU', '#c01020', '#fff'), O.barrier('FAIR PLAY', '#fff', '#1a3a8a'), O.crate('BOOTS', '#111', '#ffc83a', 0x16161c), O.can('WATER', '#3a8ad8', '#fff', 0.5, 1.25, 0xffffff), O.monitor('GOAT', '#0a2010', '#ffc83a')];
+const W_SPEED = { ...W_PITCH, hor: 0x601020, mid: [0.2, 0.03, 0.05], top: [0.03, 0, 0.01], glow: [1, 0.4, 0.2], halo: [1, 0.5, 0.3], hemi: [0xffe0d0, 0x200808, 0.85],
+  ground: { base: [0.08, 0.02, 0.02], road: [0.05, 0.16, 0.06], line: [0.2, 0.5, 0.2], lineR: [1, 0.9, 0.3], edge: [1.6, 0.3, 0.2], grid: 0.25 },
+  boss: { name: 'THE JUMPSCARE', head: 0xe8e8e8, eye: [3, 0.1, 0.1], teeth: true, bigEyes: true }, colors: [[3, 0.3, 0.2], [3, 2.4, 0.3]] };
+W_SPEED.objs = [O.ball(soccerMat(), 0.75), O.goal, O.chair(0xd01820), O.monitor('LIVE\n\u25cf 180K', '#111', '#ff3030'), O.sign('SEWEY!', '#c01020', '#ffe040'), O.trophy, O.barrier('W CHAT', '#111', '#39ff6a'), O.crate('BARK BARK', '#ffe040', '#111', 0x16161c), O.phone('CHAT:\nWWWWW', '#101018', '#39ff6a')];
+const W_BEAST = { ...W_GOLD, hor: 0x1a5a70, mid: [0.05, 0.2, 0.28], top: [0.01, 0.04, 0.1], glow: [0.4, 1, 1], sun: [[1, 0.3, 0.6], [0.4, 1, 1]], halo: [0.4, 0.9, 1], hemi: [0xd0f8ff, 0x0a2028, 0.85], sunCol: 0xa0f0ff,
+  ground: { base: [0.02, 0.06, 0.08], road: [0.03, 0.05, 0.07], line: [1, 0.2, 0.5], lineR: [0.3, 1, 1], edge: [1.5, 0.3, 0.8], grid: 0.5 }, colors: [[0.4, 2.6, 3], [3, 0.4, 1.4]], orbColor: [0.6, 3, 0.8],
+  boss: { name: 'THE ALGORITHM', head: 0xc01020, eye: [3, 3, 3], screen: false, horns: 0x600810, teeth: true }, orb: tokenOrb('$', '#7f7', '#063') };
+W_BEAST.objs = [O.crate('$1,000,000', '#1a6a2a', '#d8ffd0', 0x2a8a3a), O.button(), O.cabinet('VAULT', '#8a8a94', '#111', 0x6a6a74), legacy(W_DUBAI, true), O.sign('LAST TO\nLEAVE\nWINS', '#18b8d8', '#fff'), O.can('CHOCO BAR', '#18b8d8', '#fff', 0.55, 2.5, 0xff4fa0), O.monitor('SUBSCRIBE', '#c01020', '#fff'), O.barrier('CHALLENGE', '#ff4fa0', '#fff'), O.crate('BURGER', '#c01020', '#ffe7a0', 0x8a5a32)];
+const W_KAI = { ...W_STUDIO, hor: 0x2a1050, mid: [0.1, 0.03, 0.2], top: [0.01, 0, 0.04], glow: [0.7, 0.3, 1], halo: [0.6, 0.3, 1], hemi: [0xe0d0ff, 0x100820, 0.75],
+  ground: { base: [0.03, 0.015, 0.06], road: [0.04, 0.025, 0.08], line: [0.6, 0.3, 1], lineR: [0.8, 0.5, 1], edge: [1.2, 0.5, 1.6], grid: 0.45 }, colors: [[2, 0.6, 3.2], [0.5, 3, 1]], orbColor: [2.2, 0.8, 3.2],
+  boss: { name: 'STREAM SNIPERS', head: 0x1a1a22, eye: [0.4, 3, 0.6], lens: true }, orb: tokenOrb('W', '#9146ff', '#fff') };
+W_KAI.objs = [O.chair(0x9146ff), O.monitor('LIVE\n\u25cf 700K', '#18101f', '#bf94ff'), O.sign('SUBATHON\n29:59:59', '#18101f', '#39ff6a'), O.barrier('W RIZZ', '#9146ff', '#fff'), O.crate('GIFTED SUBS', '#9146ff', '#fff', 0x16161c), O.ringLight, O.camera, O.phone('CHAT:\nW W W W', '#18101f', '#bf94ff'), O.couch(0x3a2a60)];
+const W_MARS = { ...W_SYNTH, hor: 0x8a3a1e, mid: [0.3, 0.1, 0.06], top: [0.04, 0.01, 0.02], glow: [1, 0.5, 0.3], sun: [[0.8, 0.9, 1], [1, 1, 1]], stripes: 0, halo: [1, 0.6, 0.4], stars: 0.9,
+  ground: { base: [0.16, 0.05, 0.02], road: [0.1, 0.04, 0.03], line: [0.6, 0.25, 0.1], lineR: [1, 0.6, 0.3], edge: [0.4, 1.2, 1.6], grid: 0.25 }, mtn: { solid: 0x6a2a14, wire: [1, 0.5, 0.2], op: 0.1, h: 1.1 }, hemi: [0xffd8c0, 0x301008, 0.85], sunCol: 0xfff0e0,
+  colors: [[0.4, 2.4, 3], [3, 1.2, 0.3]], orbColor: [2.6, 2.8, 3.2], boss: { name: 'BLUE BIRD', head: 0x1d9bf0, eye: [3, 3, 3], ears: 0x1d9bf0, arms: 0x1d9bf0 },
+  prop(g, sd, i) { if (i % 3 === 0) { const r = O.rocket(); r.position.x = sd * rand(3, 9); r.scale.setScalar(rand(2, 3.4)); g.add(r); } else for (let k = 0; k < 3; k++) g.add(pm(P.rock, std(0x8a3a1e, { flatShading: true, roughness: 0.95 }), sd * rand(0.5, 9), 0.4, rand(-7, 7), rand(0.6, 2.2), rand(0.5, 1.6), rand(0.6, 2))); },
+  orb: tokenOrb('X', '#111', '#fff', 1.4) };
+W_MARS.objs = [O.rocket, O.truck, O.rock(0x9a4a24), O.cabinet('NEURAL\nCHIP', '#0a0a10', '#7ff9ff', 0x20242c), O.sign('OCCUPY\nMARS', '#111', '#ff6a30'), O.monitor('DOGE\nTO THE MOON', '#111', '#ffc83a'), O.crate('STARLINK', '#f4f4f4', '#111', 0xd8e0e8), O.barrier('FREE SPEECH ZONE', '#111', '#fff'), O.can('FLAMETHROWER', '#f4f4f4', '#111', 0.45, 1.2, 0x111111)];
+const W_HACK = { ...W_NYC, hor: 0x7a4a2a, mid: [0.3, 0.14, 0.1], top: [0.04, 0.03, 0.08], glow: [1, 0.7, 0.3], sun: [[1, 0.5, 0.2], [1, 0.9, 0.6]], halo: [1, 0.6, 0.3], hemi: [0xffe8d0, 0x1a1008, 0.9], sunCol: 0xffd0a0, colors: [[3, 1.6, 0.3]], orbColor: [3.2, 0.5, 1.2],
+  ground: { base: [0.06, 0.04, 0.03], road: [0.05, 0.045, 0.05], line: [0.6, 0.3, 0.1], lineR: [1, 0.85, 0.3], edge: [1.5, 0.8, 0.2], grid: 0.25 },
+  boss: { name: 'LIFE HACKERS', head: 0xf2d040, eye: [0.2, 0.2, 0.2], bigEyes: true, teeth: true }, orb() { const o = new THREE.Group(); o.add(pm(W_STAGE.M().heart, gm(3.2, 0.3, 0.5), 0, 0, 0, 1)); return o; } };
+W_HACK.objs = [O.phone('\u2665 160M\nFOLLOW', '#101018', '#ff4060'), O.sign('5-MINUTE\nLIFE HACK', '#f2d040', '#111'), O.crate('BANANA\nSLICER 3000', '#f2d040', '#111', 0xf4f4f4), O.cabinet('USELESS\nGADGET', '#fff', '#c01020', 0xc8c8d0), O.barrier('JUST... DO THIS', '#111', '#fff'), O.cones, O.can('GLUE', '#fff', '#c01020', 0.5, 1.2, 0xc01020), O.ringLight, legacy(W_NYC, true, 0.9)];
+const W_SIX = { ...W_VEGAS, hor: 0x2a2010, mid: [0.1, 0.07, 0.02], top: [0.01, 0.008, 0.002], glow: [1, 0.8, 0.3], sun: [[1, 0.7, 0.2], [1, 0.95, 0.6]], halo: [1, 0.8, 0.3], hemi: [0xffe8b0, 0x100c04, 0.7], sunCol: 0xffd070,
+  ground: { base: [0.02, 0.016, 0.006], road: [0.025, 0.022, 0.018], line: [0.8, 0.6, 0.15], lineR: [1, 0.85, 0.4], edge: [1.6, 1.2, 0.3], grid: 0.45 }, mtn: { solid: 0x0c0a04, wire: [1.2, 0.9, 0.3], op: 0.25, h: 0.7 }, colors: [[3.2, 2.4, 0.5]], orbColor: [3.2, 2.4, 0.5],
+  boss: { name: 'THE OPPS', head: 0x16161c, eye: [3, 0.3, 0.2], shades: true }, orb: tokenOrb('6', '#ffc83a', '#111', 1.8) };
+W_SIX.objs = [O.owl, O.vinyl(0xffc83a), legacy(W_STUDIO, false), O.sign('STARTED\nFROM THE\nBOTTOM', '#111', '#ffc83a'), O.crate('PLATINUM', '#d8e0e8', '#111', 0xb8bcc4), O.can('CHAMPAGNE', '#0a3a2a', '#ffc83a', 0.45, 2.5, 0xffc83a), O.barrier('THE 6IX', '#111', '#ffc83a'), O.phone('HOTLINE\n1-800', '#201810', '#ffc83a'), O.couch(0x2a2a30)];
+const W_CHAD = { ...W_GYM, hor: 0x505058, mid: [0.14, 0.14, 0.16], top: [0.01, 0.01, 0.012], glow: [1, 1, 1], sun: [[0.8, 0.8, 0.8], [1, 1, 1]], halo: [0.8, 0.8, 0.8], hemi: [0xffffff, 0x18181c, 0.9], sunCol: 0xffffff, colors: [[2.8, 2.8, 2.8]], orbColor: [3, 3, 3],
+  ground: { base: [0.03, 0.03, 0.035], road: [0.06, 0.06, 0.065], line: [0.5, 0.5, 0.5], lineR: [1, 1, 1], edge: [1.4, 1.4, 1.4], grid: 0.4 }, mtn: { solid: 0x18181c, wire: [1, 1, 1], op: 0.2, h: 0.8 },
+  boss: { name: 'WOJAK', head: 0xf2f2f2, eye: [0.1, 0.1, 0.1], bigEyes: false }, orb: tokenOrb('\u2714', '#e8e8e8', '#111', 1.7) };
+W_CHAD.objs = [O.column(), O.statue, legacy(W_GYM, true, 0.5), O.sign('YES.', '#e8e8e8', '#111', 0x16161c), O.can('WHEY', '#e8e8e8', '#111', 0.7, 1.25), O.crate('AVERAGE\nENJOYER', '#16161c', '#e8e8e8', 0x16161c), O.barrier('SIGMA GRINDSET', '#111', '#fff'), O.cabinet('NO\nDAYS OFF', '#111', '#e8e8e8', 0x2a2a30)];
 
 function buildBoss(B) {
   const g = new THREE.Group(), H = std(B.head, { roughness: 0.5 }), dark = std(new THREE.Color(B.head).multiplyScalar(0.5).getHex());
@@ -885,7 +1246,7 @@ function applyWorld(W) {
   hemi.color.set(W.hemi[0]); hemi.groundColor.set(W.hemi[1]); hemi.intensity = W.hemi[2]; sunLight.color.set(W.sunCol);
   pylons.forEach((g, i) => { g.clear(); W.prop(g, g.userData.side, Math.floor(i / 2)); });
   blockColors = W.colors.map(c => new THREE.Color(...c)); ORB_COLOR.setRGB(...W.orbColor);
-  clearWorld(); blockPool.length = 0; orbPool.length = 0;
+  clearWorld(); resetPools();
   if (bossObj) scene.remove(bossObj);
   if (!W.bossObj) { const inner = buildBoss(W.boss); inner.rotation.y = Math.PI; W.bossObj = new THREE.Group(); W.bossObj.add(inner); W.bossObj.userData = inner.userData; }
   bossObj = W.bossObj; bossObj.position.set(0, -6, 5.2); bossObj.scale.setScalar(0.5); scene.add(bossObj);
@@ -894,76 +1255,355 @@ function applyWorld(W) {
 let bossObj = null;
 let WORLD = null, blockColors = [];
 
+// ---------- extra rider looks ----------
+function twists(r, col, n = 14, len = 0.07) {
+  const mat = r.mats.hair = std(col, { roughness: 0.95 }); r.head.add(hairCap(mat, { w: 1.04, h: 0.98, d: 1.04 }));
+  const g = new THREE.Group(); r.head.add(g);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rr = i % 2 ? 0.075 : 0.04; const c = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, len, 3, 6), mat); c.position.set(Math.sin(a) * rr, 1.775 - rr * 0.5, Math.cos(a) * rr * 1.2 - 0.005); c.rotation.set(Math.cos(a) * 0.7, 0, -Math.sin(a) * 0.7); g.add(c); }
+}
+const shortHair = (col, o = {}) => r => { const mat = r.mats.hair = std(col, { roughness: 0.9 }); r.head.add(hairCap(mat, { w: 1.04, h: 0.97, d: 1.04, ...o })); };
+Object.assign(RIDERS, {
+  'ISHOWSPEED': { outfit: { skin: 0x6a4028, hair: 0x0c0a08, top: 0xc8102e, sleeve: 0x0a6a3a, pants: 0x0a6a3a, shoes: 0xf2f2f2, sleeveX: 0.33, pantsY: 0.55, shoeY: 0.42, side: 0x0a6a3a, hairFront: 1.745, hairBack: 1.6 },
+    face: { iris: '#1a1008', brow: '#0a0806', browW: 6, browTilt: -5, lips: '#5a3028', smile: true, eyeW: 19, eyeH: 11, blush: 'rgba(0,0,0,0)' }, hair(r) { twists(r, 0x0c0a08, 16, 0.06); } },
+  'MRBEAST': { outfit: { skin: SKIN.light, hair: 0x4a3020, top: 0x18b8d8, sleeve: 0x18b8d8, pants: 0x16161c, shoes: 0xf2f2f2, sleeveX: 0.68, hairFront: 1.74, hairBack: 1.6 },
+    face: { iris: '#4a7ab0', brow: '#4a3020', browW: 5, smile: true, beard: { c: '#4a3020', a: 0.35 } }, hair: shortHair(0x4a3020, { h: 1.03 }) },
+  'KAI CENAT': { outfit: { skin: 0x70442a, hair: 0x0c0a08, top: 0x16161c, sleeve: 0x16161c, pants: 0x2a3a5a, shoes: 0xf2f2f2, sleeveX: 0.68, hairFront: 1.745, hairBack: 1.6 },
+    face: { iris: '#1a1008', brow: '#0a0806', browW: 6, lips: '#5a3028', smile: true, goatee: 'rgba(12,10,8,0.7)', blush: 'rgba(0,0,0,0)' }, hair(r) { twists(r, 0x0c0a08, 18, 0.09); } },
+  'ELON MUSK': { outfit: { skin: SKIN.light, hair: 0x2a1c14, top: 0x16161c, sleeve: 0x16161c, inner: 0x16161c, pants: 0x1c1c22, shoes: 0x0c0c0c, sleeveX: 0.68, hairFront: 1.75, hairBack: 1.6 },
+    face: { iris: '#5a6a5a', brow: '#2a1c14', browW: 5, eyeH: 6, lips: '#b06a5a' }, hair: shortHair(0x2a1c14, { h: 1.02, w: 1.05 }) },
+  'RONALDO': { outfit: { skin: SKIN.tan, hair: 0x15100c, top: 0xc8102e, sleeve: 0xc8102e, pants: 0x0a6a3a, shoes: 0xf4f4f4, sleeveX: 0.33, pantsY: 0.55, shoeY: 0.45, hairFront: 1.74, hairBack: 1.6 },
+    face: { iris: '#3a2414', brow: '#15100c', browW: 6, smile: true, jaw: true, eyeH: 7 }, hair(r) { shortHair(0x15100c, { h: 1.0 })(r); const q = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.09, 4, 8), r.mats.hair); q.rotation.z = Math.PI / 2; q.position.set(0, 1.785, 0.06); r.head.add(q); } },
+  'KHABY LAME': { outfit: { skin: 0x4a2c1c, hair: 0x0c0a08, top: 0x16161c, pants: 0x16161c, shoes: 0xf2f2f2, sleeveX: 0.33, hairFront: 1.75, hairBack: 1.6 },
+    face: { iris: '#150c06', brow: '#0a0806', browW: 6, browTilt: -3, lips: '#4a2820', eyeH: 6, blush: 'rgba(0,0,0,0)' }, hair: shortHair(0x0c0a08, { h: 1.05, w: 1.06, d: 1.06 }) },
+  'DRAKE': { outfit: { skin: 0xb07a52, hair: 0x0c0a08, top: 0x16161c, sleeve: 0x16161c, pants: 0x16161c, shoes: 0xf2f2f2, sleeveX: 0.68, hairFront: 1.75, hairBack: 1.6 },
+    face: { iris: '#2a1a10', brow: '#0c0a08', browW: 7, beard: { c: '#0c0a08', a: 0.92 }, lips: '#8a5040', eyeH: 7 }, hair: shortHair(0x0c0a08, { h: 0.95 }) },
+  'GIGACHAD': { outfit: { skin: 0xb4b4b8, hair: 0x18181a, top: 0xb4b4b8, sleeve: 0xb4b4b8, pants: 0x18181a, shoes: 0x0c0c0c, sleeveX: 0.2, hairFront: 1.74, hairBack: 1.6 },
+    face: { iris: '#333', brow: '#18181a', browW: 8, browTilt: 4, eyeH: 5, jaw: true, beard: { c: '#18181a', a: 0.85 }, lips: '#777', blush: 'rgba(0,0,0,0)', smile: true }, hair: shortHair(0x18181a, { h: 1.02, w: 1.05 }) },
+});
+
+// ---------- riders ----------
+const VM = { g: 'm' }, VF = { g: 'f' };
 const CHARS = [
-  { name: 'GOKU', tag: 'FLIES \u00b7 BOOST = SUPER SAIYAN', mode: 'fly', build: buildGoku, boostText: 'SUPER SAIYAN!', aura: C(3, 2.3, 0.3), trail: C(1.6, 2.4, 3.2) },
-  { name: 'NARUTO', tag: 'NINJA RUN \u00b7 BOOST = RASENGAN', mode: 'run', style: 'ninja', build: buildNaruto, boostText: 'RASENGAN!', aura: C(3.2, 1.2, 0.2), trail: C(1.5, 0.7, 2.2) },
-  { name: 'DONALD TRUMP', tag: 'RUNS IN A SUIT \u00b7 BOOST = TREMENDOUS', mode: 'run', build: buildTrump, boostText: 'TREMENDOUS!', aura: C(3.2, 2.4, 0.5), trail: C(1.5, 0.7, 2.2) },
-  { name: 'SPIDER-MAN', tag: 'WALL-CRAWLER SPRINT \u00b7 BOOST = THWIP', mode: 'run', build: buildSpidey, boostText: 'THWIP!', aura: C(3.2, 0.3, 0.4), trail: C(1.5, 0.7, 2.2) },
-  { name: 'CLAVICULAR', tag: 'LOOKSMAXXER \u00b7 BOOST = MOG MODE', mode: 'run', build: buildClav, boostText: 'MOGGING!', aura: C(0.6, 2.2, 3.2), trail: C(1.5, 0.7, 2.2) },
-  { name: 'ANDREW TATE', tag: 'TOP G · BOOST = BUGATTI MODE', mode: 'run', build: buildTate, boostText: 'TOP G!', aura: C(3.2, 2.4, 0.5), trail: C(1.5, 0.7, 2.2) },
-  { name: 'WIZARD LIZ', tag: 'BROOM FLIGHT · BOOST = ABRACADABRA', mode: 'fly', build: buildLiz, boostText: 'ABRACADABRA!', aura: C(3, 0.8, 2.8), trail: C(2.4, 0.8, 3) },
-  { name: 'MYRON', tag: 'HIGH VALUE RUN · BOOST = FACTS', mode: 'run', build: buildMyron, boostText: 'FACTS!', aura: C(3.2, 0.4, 0.3), trail: C(1.5, 0.7, 2.2) },
-  { name: 'THE WEEKND', tag: 'AFTER HOURS · BOOST = STARBOY', mode: 'run', build: buildWeeknd, boostText: 'STARBOY!', aura: C(3.2, 0.2, 0.3), trail: C(2.4, 0.3, 0.5) },
-  { name: 'LISA', tag: 'K-POP STAR · BOOST = LALISA', mode: 'run', build: buildLisa, boostText: 'LALISA!', aura: C(3.2, 0.6, 1.8), trail: C(2.4, 0.6, 1.6) },
-  { name: 'NEON SHIP', tag: 'THE ORIGINAL \u00b7 BOOST = OVERDRIVE', mode: 'ship', build: buildShip, boostText: 'OVERDRIVE!', aura: C(3, 0.4, 2.4), trail: C(3.2, 1.3, 0.3) },
-];
-const EXTRA = {
-  'GOKU': { world: W_NAMEK, voice: { pitch: 1.45, rate: 1.1 },
-    song: { bpm: 152, root: 49, prog: [[0, 'maj'], [7, 'maj'], [9, 'min'], [5, 'maj']], drums: 'rock', lead: 'square', pad: 'triangle', mel: [12, null, 14, 16, 19, null, 16, 14, 12, null, 9, null, 7, 9, 12, null, 14, null, 16, 19, 21, null, 19, 16, 14, 16, 14, 12, 9, null, null, null] },
-    lines: { pick: ["Hi, I'm Goku!"], start: ["Let's go! I'm getting fired up!", "Hey, it's me, Goku! Let's do this!"], boost: ["Kaa... mehaa... mehaaa!", "Super Saiyan!", "Kamehameha!"], hype: ["It's over nine thousand!", "Now I'm really getting serious!"], over: ["I gotta train harder!", "Aw man... I'm starving."] } },
-  'NARUTO': { world: W_LEAF, voice: { pitch: 1.6, rate: 1.2 },
-    song: { bpm: 132, root: 55, prog: [[0, 'min'], [8, 'maj'], [5, 'min'], [7, 'min']], drums: 'taiko', lead: 'flute', pad: 'sine', mel: [12, null, 13, null, 17, null, 19, 20, 19, null, 17, null, 13, null, 12, null, 8, null, 12, 13, 17, null, 13, null, 12, null, null, 8, 7, null, null, null] },
-    lines: { pick: ['Believe it!'], start: ["I'm gonna be Hokage! Believe it!", 'Dattebayo!'], boost: ['Rasengan!', 'Shadow clone jutsu!'], hype: ["I never go back on my word! That's my ninja way!"], over: ["I'm not giving up... believe it!"] } },
-  'DONALD TRUMP': { world: W_GOLD, voice: { pitch: 0.7, rate: 0.92, prefer: /male|david|daniel|fred|alex/i },
+  { name: 'ISHOWSPEED', feat: 1, tag: 'THE FASTEST STREAMER ALIVE', boostText: 'SEWEY!', aura: C(3.2, 0.4, 0.3), world: W_SPEED, voice: { ...VM, pitch: 1.5, rate: 1.45 },
+    song: { bpm: 150, root: 46.25, prog: [[0, 'min'], [0, 'min'], [-4, 'maj'], [-2, 'maj']], drums: 'trap', lead: 'pluck', mel: [12, null, 12, 15, null, 12, 19, null, 17, null, 15, null, 12, null, 10, null, 12, null, 12, 15, null, 19, 22, null, 20, null, 19, null, 15, null, null, null] },
+    lines: { pick: ["Chat, we're live!", "What's up chat!"], start: ["Let's go chat! Let's go!", "I'm the fastest alive, bro!", "Chat, watch this!"], boost: ['Seweeey!', "I'm him! I am him!", 'Ronaldo! Seweey!', 'Bark bark bark!'], hype: ['Chat, did you see that?!', "W's in the chat!", "I'm cracked, bro!", 'No way! No way!'], over: ["Bro, what was that?!", "Chat, that was lag!", "I'm ending the stream!"], chat: ["Chat, is this real?", "Spam W's right now!", "Why are you laughing, chat?", "Bro, I'm locked in.", "Who is the GOAT? Ronaldo!", "Hold on, hold on, hold on."] },
+    tiers: [{ label: 'PORTUGAL KIT', c: { shirt: 0xc8102e, sleeves: 0xc8102e, pants: 0xc8102e } }, { label: 'WORLD CUP GOLD', c: { shirt: 0xffc83a, sleeves: 0xffc83a, pants: 0x16161c }, acc: ['chain'] }, { label: 'SPEED GOAT', c: { shirt: 0xf4f4f4, sleeves: 0xf4f4f4, pants: 0xf4f4f4 }, acc: ['crown'], aura: [3.2, 2.4, 0.4] }] },
+  { name: 'NOVA', feat: 1, tag: 'ROCKET-PACK STAR PILOT', boostText: 'FULL THRUST!', aura: C(0.4, 2.8, 3.2), world: W_NAMEK, voice: { ...VM, pitch: 1.2, rate: 1.1 },
+    song: { bpm: 140, root: 43.65, prog: [[0, 'maj'], [5, 'maj'], [9, 'min'], [7, 'maj']], drums: 'edm', lead: 'supersaw', pad: 'triangle', mel: [0, null, 7, null, 12, null, 11, 7, 9, null, null, 5, 7, null, 4, null, 0, null, 4, 7, 12, null, 16, null, 14, 12, 11, null, 12, null, null, null] },
+    lines: { pick: ['Nova, ready for launch!', 'Star pilot Nova reporting in!'], start: ['Engines hot. Let us fly!', 'Three, two, one... ignition!', 'Clear skies ahead!'], boost: ['Full thrust!', 'Afterburners on!', 'Punch it!', 'Light speed!'], hype: ['Nothing but stars ahead!', 'That is how a pilot does it!', 'My rocket pack loves this!', 'New galaxy, same winner!'], over: ['Mayday... I will be back.', 'Out of fuel. Refuel and retry!', 'Even stars fall sometimes.'], chat: ['Gravity is only a suggestion.', 'I can see my planet from here.', 'Fuel check: plenty.', 'Somebody tell the Void King I said hi.', 'Stardust in my visor again.', 'Keep your eyes on the horizon.'] },
+    tiers: [{ label: 'PLASMA SUIT', c: { shirt: 0x0f8f8a, sleeves: 0x0f8f8a }, aura: [0.4, 3, 2.4] }, { label: 'COMET ARMOR', c: { shirt: 0x7a2ad6, sleeves: 0x7a2ad6, pants: 0x3a1470, helmet: 0xffc83a }, aura: [2.4, 0.8, 3.4] }, { label: 'SUPERNOVA', c: { shirt: 0xf4f0e6, sleeves: 0xf4f0e6, pants: 0xffb21a, helmet: 0xffffff }, e: { visor: 0xff8a1a }, aura: [3.2, 2.2, 0.6] }] },
+  { name: 'DONALD TRUMP', feat: 1, tag: 'TREMENDOUS RUNNER, THE BEST', boostText: 'TREMENDOUS!', aura: C(3.2, 2.4, 0.5), world: W_GOLD, voice: { ...VM, pitch: 0.75, rate: 0.85, lang: /en-US/i },
     song: { bpm: 116, root: 58.27, prog: [[0, 'maj'], [5, 'maj'], [7, 'maj'], [0, 'maj']], drums: 'march', lead: 'brass', pad: 'triangle', mel: [7, null, 12, null, 12, 12, 16, null, 19, null, 16, null, 12, null, null, null, 14, null, 17, null, 21, null, 19, 17, 16, null, 14, null, 12, null, null, null] },
-    lines: { pick: ['Nobody runs better than me, believe me.'], start: ["We're going to win so much, you'll get tired of winning.", "Let's make this run great again!"], boost: ['Tremendous!', 'Huge! Absolutely huge!'], hype: ["Many people are saying it's the best run ever.", 'So much winning!'], over: ["You're fired!", 'Fake news! Totally rigged!'] } },
-  'SPIDER-MAN': { world: W_NYC, voice: { pitch: 1.15, rate: 1.15 },
-    song: { bpm: 144, root: 49, prog: [[0, 'min'], [8, 'maj'], [3, 'maj'], [10, 'maj']], drums: 'rock', lead: 'brass', pad: 'triangle', mel: [12, null, null, 15, 19, null, null, null, 17, null, 15, null, 14, null, 12, null, 15, null, null, 19, 24, null, null, 22, 20, null, 19, null, 15, null, null, null] },
-    lines: { pick: ['Your friendly neighborhood Spider-Man!'], start: ['Time to swing into action!'], boost: ['Thwip!', 'My spider-sense is tingling!'], hype: ['With great power comes great responsibility.'], over: ["Ugh. That's gonna leave a mark."] } },
-  'CLAVICULAR': { world: W_GYM, voice: { pitch: 0.85, rate: 1.0 },
+    lines: { pick: ['Nobody runs better than me, believe me.', "I'm a very stable genius."], start: ["We're going to win so much, you'll get tired of winning.", "Let's make this run great again!", "It's going to be huge."], boost: ['Tremendous!', 'Huge! Absolutely huge!', 'Bing, bing, bong!', 'We are winning bigly!'], hype: ["Many people are saying it's the best run ever.", 'So much winning!', "Nobody has ever seen anything like it.", "I have the best scores. Everybody knows it."], over: ["You're fired!", 'Fake news! Totally rigged!', 'Sad! Very sad.'], chat: ["I know running. I have the best running.", "That obstacle? A total disaster.", "We're building a wall, and it's beautiful.", "China. China. China.", "Wrong!", "Frankly, it's a beautiful thing."] },
+    tiers: [{ label: 'BLACK TIE', c: { shirt: 0x0c0c10, sleeves: 0x0c0c10, pants: 0x0c0c10 } }, { label: 'GOLD SUIT', c: { shirt: 0xd4a62a, sleeves: 0xd4a62a, pants: 0xd4a62a }, acc: ['chain'] }, { label: 'KING OF WINNING', acc: ['crown'], aura: [3.2, 2.4, 0.5] }] },
+  { name: 'CLAVICULAR', feat: 1, tag: 'LOOKSMAXXER', boostText: 'MOGGING!', aura: C(0.6, 2.2, 3.2), world: W_GYM, voice: { ...VM, pitch: 0.95, rate: 1.15 },
     song: { bpm: 130, root: 46.25, prog: [[0, 'min'], [0, 'min'], [8, 'maj'], [7, 'maj']], drums: 'phonk', lead: 'cowbell', mel: [12, null, 12, 15, null, 12, null, 19, 17, null, 15, null, 12, null, null, 15, 12, null, 12, 15, null, 12, null, 20, 19, null, 17, null, 15, null, null, null] },
-    lines: { pick: ['Looksmaxxing, activated.'], start: ['Time to mog.', 'Hunter eyes, locked in.'], boost: ['Mogging!', 'Jawline, activated!', 'Frame mog!'], hype: ['Mogged them all.', 'Ascension complete.'], over: ['Brutal. Back to mewing.'] } },
-  'ANDREW TATE': { world: W_DUBAI, voice: { pitch: 0.8, rate: 1.0, prefer: /male|david|daniel|fred|alex/i },
+    lines: { pick: ['Looksmaxxing, activated.', "What's up, it's Clavicular."], start: ['Time to mog.', 'Hunter eyes, locked in.', "We're ascending today."], boost: ['Mogging!', 'Jawline, activated!', 'Frame mog!', 'Height mog!'], hype: ['Mogged them all.', 'Ascension complete.', "That's a brutal mog.", "He's so cooked."], over: ['Brutal. Back to mewing.', "It's over.", 'I got mogged.'], chat: ['Keep your tongue on the roof of your mouth.', 'Canthal tilt: positive.', 'Bonesmashing arc.', "That's low tier normie behavior.", 'Chat, rate my side profile.', 'Jester gooning? Never.', 'Foid alert.'] },
+    tiers: [{ label: 'DESIGNER DRIP', c: { shirt: 0xf2f2f2, pants: 0x15151a } }, { label: 'ASCENDED', c: { shirt: 0x0d0d10 }, acc: ['chain', 'shades'] }, { label: 'MOG GOD', c: { shirt: 0xe8f6ff }, aura: [0.6, 2.2, 3.2] }] },
+  { name: 'WIZARD LIZ', feat: 1, tag: 'SELF-LOVE INFLUENCER QUEEN', boostText: 'KNOW YOUR WORTH!', aura: C(3.2, 0.7, 1.8), world: W_GLAM, voice: { ...VF, pitch: 1.1, rate: 1.1, lang: /en-GB/i },
+    song: { bpm: 124, root: 55, prog: [[0, 'min'], [-4, 'maj'], [3, 'maj'], [-2, 'maj']], drums: 'edm', lead: 'pluck', pad: 'sine', mel: [19, null, 17, 15, null, 12, null, 15, 17, null, null, 15, 12, null, null, null, 19, null, 17, 15, null, 12, null, 15, 22, null, 20, 19, 17, null, null, null] },
+    lines: { pick: ["Hi my loves, it's Liz.", 'Hello, gorgeous girls.'], start: ["Okay girls, listen to me.", "We're choosing ourselves today.", "Let's talk about self-respect."], boost: ['Know your worth!', "I'm the prize!", 'Main character energy!', 'Period!'], hype: ["You are the catch, never forget it.", "That's what self-love looks like.", "We don't chase, we attract.", 'Standards: sky high.'], over: ["It's fine. I'm still that girl.", 'A queen always gets back up.', "Rejection is redirection, girls."], chat: ["Never beg anyone to stay.", "If he wanted to, he would.", "Protect your peace.", "Stop texting him back.", "Your glow up is your revenge.", "Be delusional about your dreams.", "Don't forget to like and subscribe."] },
+    tiers: [{ label: 'THAT GIRL', c: { shirt: 0xf4f0f8, sleeves: 0xf4f0f8, pants: 0xff6fb5 } }, { label: 'GLOW UP', c: { shirt: 0x16161c, sleeves: 0x16161c, pants: 0x16161c }, acc: ['shades', 'chain'] }, { label: 'THE PRIZE', c: { shirt: 0xffc83a, sleeves: 0xffc83a, pants: 0xffc83a }, acc: ['crown'], aura: [3.2, 2.2, 1.4] }] },
+  { name: 'ANDREW TATE', feat: 1, tag: 'TOP G', boostText: 'TOP G!', aura: C(3.2, 2.4, 0.5), world: W_DUBAI, voice: { ...VM, pitch: 0.8, rate: 1.2, lang: /en-GB/i },
     song: { bpm: 140, root: 43.65, prog: [[0, 'min'], [1, 'maj'], [0, 'min'], [-2, 'maj']], drums: 'phonk', lead: 'brass', mel: [12, null, null, 15, null, null, 19, null, 18, null, 15, null, 12, null, null, null, 12, null, null, 15, null, null, 20, 19, 18, null, 15, null, 13, null, 12, null] },
-    lines: { pick: ['Top G!'], start: ['Escape the matrix!', 'What color is your Bugatti?'], boost: ['Bugatti mode!', 'Top G!'], hype: ['Hard work. Discipline. Winning.'], over: ['Breathe air.'] } },
-  'WIZARD LIZ': { world: W_MAGIC, voice: { pitch: 1.45, rate: 1.1, prefer: /female|samantha|zira|victoria|karen/i },
-    song: { bpm: 120, root: 65.41, prog: [[0, 'maj'], [2, 'maj'], [-3, 'min'], [5, 'maj']], drums: 'synth', lead: 'bell', pad: 'sine', mel: [12, 16, 19, 23, 24, null, 23, 19, 18, null, 16, null, 12, null, null, null, 14, 18, 21, 24, 26, null, 24, 21, 19, null, 18, 16, 12, null, null, null] },
-    lines: { pick: ['Abracadabra!'], start: ["Let's manifest a high score!"], boost: ['Abracadabra!', 'Spell cast!'], hype: ["It's giving magic!"], over: ['Hex broken... for now.'] } },
-  'MYRON': { world: W_STUDIO, voice: { pitch: 0.9, rate: 1.05, prefer: /male|david|daniel|fred|alex/i },
+    lines: { pick: ['Top G!', 'Hello, my friend.'], start: ['Escape the matrix!', 'What color is your Bugatti?', 'Absolutely. Let us begin.'], boost: ['Bugatti mode!', 'Top G!', 'Unmatched perspicacity!', 'Sheer indefatigability!'], hype: ['Hard work. Discipline. Winning.', 'The matrix cannot stop me.', 'This is what a champion looks like.', 'Speed. I am speed.'], over: ['Breathe air.', 'The matrix attacked me.', 'A temporary setback.'], chat: ['Close your eyes. What do you see?', 'Sparkling water. Never still.', 'Depression is not real. Run faster.', 'I am a four time kickboxing world champion.', 'Arrogance is the cause of most first world problems.', 'Good morning. Do push ups.'] },
+    tiers: [{ label: 'SUIT UP', c: { shirt: 0x1b1b22, sleeves: 0x1b1b22, pants: 0x1b1b22 }, acc: ['shades'] }, { label: 'BUGATTI BLUE', c: { shirt: 0x1d4fd6, sleeves: 0x1d4fd6, pants: 0x1d4fd6 }, acc: ['chain'] }, { label: 'TOP G', c: { shirt: 0xc9a227, sleeves: 0xc9a227, pants: 0x111111 }, aura: [3.2, 2.4, 0.5] }] },
+  { name: 'SHADE', feat: 1, tag: 'MOONLIT CLONE NINJA', boostText: 'MOON BLADE!', aura: C(2.2, 0.9, 3.4), world: W_LEAF, voice: { ...VM, pitch: 1.0, rate: 1.1 },
+    song: { bpm: 126, root: 55, prog: [[0, 'min'], [3, 'maj'], [10, 'maj'], [5, 'min']], drums: 'taiko', lead: 'flute', pad: 'sine', mel: [7, null, null, 10, 12, null, 10, null, 7, null, 5, 3, null, null, 0, null, 3, null, 5, null, 7, 10, null, 15, 14, null, 12, null, 10, null, null, null] },
+    lines: { pick: ['The night is mine.', 'Shade. Remember the name.'], start: ['No one sees me coming.', 'Quiet feet, fast hands.', 'Moon is up. Time to move.'], boost: ['Moon blade!', 'Vanish!', 'Too slow.', 'Shadow step!'], hype: ['You blinked. I won.', 'Three of me, zero of you.', 'Silent and unstoppable.', 'The dojo taught me well.'], over: ['A ninja falls... and returns.', 'Back to the shadows.', 'I will train until dawn.'], chat: ['The wind tells me where they are.', 'Clones never complain.', 'Smoke bombs: never leave home without them.', 'Patience is a weapon.', 'I counted every lantern on this road.', 'One breath, one strike.'] },
+    tiers: [{ label: 'MOON CLAN', c: { scarf: 0x2ad6ff, shirt: 0x24305e, sleeves: 0x24305e } }, { label: 'BLOOD ECLIPSE', c: { shirt: 0x5a0f1c, sleeves: 0x5a0f1c, pants: 0x1a0a0e, scarf: 0xffc83a, hood: 0x3a0a12 }, aura: [3.2, 0.4, 0.5] }, { label: 'PHANTOM LORD', c: { shirt: 0xe8e8f0, sleeves: 0xe8e8f0, pants: 0xe8e8f0, hood: 0xe8e8f0, scarf: 0x9a3aff }, aura: [2.2, 1.0, 3.4] }] },
+  { name: 'MRBEAST', tag: 'GIVES AWAY MILLIONS', boostText: '$1,000,000!', aura: C(0.5, 2.8, 3.2), world: W_BEAST, voice: { ...VM, pitch: 1.2, rate: 1.3, lang: /en-US/i },
+    song: { bpm: 128, root: 65.41, prog: [[0, 'maj'], [7, 'maj'], [9, 'min'], [5, 'maj']], drums: 'edm', lead: 'supersaw', pad: 'sawtooth', mel: [16, null, 16, 19, null, 16, 12, null, 14, null, 16, null, 19, null, null, null, 21, null, 21, 24, null, 21, 19, null, 16, null, 14, null, 12, null, null, null] },
+    lines: { pick: ['I just gave this runner a million dollars!', "What's up guys, it's MrBeast!"], start: ['Last one to crash wins a million dollars!', 'This is the craziest run ever!', 'Three, two, one, go!'], boost: ['One million dollars!', 'I bought the whole road!', "Let's goooo!", 'Give that man a Lamborghini!'], hype: ['This is insane!', 'You just won ten thousand dollars!', "I can't believe this is happening!", 'Subscribe right now!'], over: ['And he is eliminated!', 'You lost the million dollars.', 'Make sure to subscribe anyway.'], chat: ['Every coin is real money. Probably.', 'I counted to one hundred thousand once.', 'We spent three million dollars on this road.', 'If you subscribe, you could win.', 'Chandler, what are you doing?', 'This video took fifty days to film.'] },
+    tiers: [{ label: 'BEAST HOODIE', c: { shirt: 0xff4fa0, sleeves: 0xff4fa0 } }, { label: 'MONEY SUIT', c: { shirt: 0x2a8a3a, sleeves: 0x2a8a3a, pants: 0x2a8a3a }, acc: ['chain'] }, { label: 'DIAMOND PLAY BUTTON', c: { shirt: 0xbfefff, sleeves: 0xbfefff, pants: 0xf4f4f4 }, acc: ['crown'], aura: [1.4, 3, 3.2] }] },
+  { name: 'KAI CENAT', tag: 'STREAMER OF THE YEAR', boostText: 'W RIZZ!', aura: C(2.2, 0.8, 3.2), world: W_KAI, voice: { ...VM, pitch: 1.15, rate: 1.4, lang: /en-US/i },
+    song: { bpm: 142, root: 49, prog: [[0, 'min'], [-2, 'maj'], [-4, 'maj'], [-2, 'maj']], drums: 'trap', lead: 'bell', pad: 'sine', mel: [12, null, null, 15, null, null, 12, null, 10, null, null, 12, null, null, 7, null, 12, null, null, 15, null, null, 19, null, 17, null, 15, null, 12, null, null, null] },
+    lines: { pick: ['Yo chat, we live!', 'AMP in the building!'], start: ['Chat, lock in!', "We're not losing today, chat!", "Nah, let's run it!"], boost: ['W rizz!', "I'm him!", 'Rizzler mode!', "Let's go, chat!"], hype: ["W's in the chat!", 'Chat, clip that!', "Nah, I'm different!", 'That was tuff!'], over: ['Chat, that was not my fault!', "Nah, I'm crashing out!", "L's in the chat. I know."], chat: ['Subathon is still going.', 'Chat, who gifted that?', 'Gyatt.', "Bro's cooked.", 'Mafiathon three, confirmed.', 'Chat, be honest. Am I cooking?'] },
+    tiers: [{ label: 'AMP FIT', c: { shirt: 0x9146ff, sleeves: 0x9146ff } }, { label: 'ICED OUT', c: { shirt: 0xf4f4f4, sleeves: 0xf4f4f4 }, acc: ['chain', 'shades'] }, { label: 'STREAMER OF THE YEAR', c: { shirt: 0xffc83a, sleeves: 0xffc83a, pants: 0x16161c }, acc: ['crown'], aura: [3, 2.2, 0.5] }] },
+  { name: 'ELON MUSK', tag: 'NEXT STOP: MARS', boostText: 'TO MARS!', aura: C(0.6, 2.4, 3.2), world: W_MARS, voice: { ...VM, pitch: 0.9, rate: 0.9 },
+    song: { bpm: 122, root: 55, prog: [[0, 'min'], [3, 'maj'], [-4, 'maj'], [-2, 'maj']], drums: 'synth', lead: 'square', pad: 'sawtooth', arp: true, mel: [12, null, null, null, 19, null, null, null, 17, null, 15, null, 12, null, null, null, 15, null, null, null, 22, null, null, null, 20, null, 19, null, 17, null, null, null] },
+    lines: { pick: ["Um, I think this will be pretty cool.", "Hello. I am a totally normal human."], start: ['Launch sequence initiated.', "We're going to Mars.", 'Full self-running: engaged.'], boost: ['To Mars!', 'Rapid unscheduled acceleration!', 'Ludicrous mode!', 'Max thrust!'], hype: ['The probability of success is, um, high.', 'Doge to the moon.', 'That is quite epic, actually.', 'Funding secured.'], over: ['Rapid unscheduled disassembly.', "Well, that didn't go to plan.", 'We learned a lot from that explosion.'], chat: ['I might, um, buy this road.', 'Physics is the law. Everything else is a recommendation.', 'Let that sink in.', 'Concerning.', 'Interesting.', 'The rocket will land itself. Probably.'] },
+    tiers: [{ label: 'OCCUPY MARS TEE', c: { shirt: 0x2a2a30, sleeves: 0xe8e8e8 } }, { label: 'SPACE SUIT', c: { shirt: 0xf2f2f6, sleeves: 0xf2f2f6, pants: 0xf2f2f6, shoes: 0x16161c } }, { label: 'TECHNOKING', c: { shirt: 0x16161c, sleeves: 0x16161c, pants: 0x16161c }, acc: ['shades', 'crown'], aura: [0.6, 2.4, 3.2] }] },
+  { name: 'RONALDO', tag: 'SIUUU · THE GOAT', boostText: 'SIUUUU!', aura: C(3.2, 0.4, 0.3), world: W_PITCH, voice: { ...VM, pitch: 1.0, rate: 1.05 },
+    song: { bpm: 126, root: 55, prog: [[0, 'min'], [-4, 'maj'], [3, 'maj'], [-2, 'maj']], drums: 'edm', lead: 'brass', pad: 'triangle', mel: [12, null, 12, null, 15, null, 14, 12, 10, null, 12, null, 7, null, null, null, 12, null, 12, null, 15, null, 17, 19, 17, null, 15, null, 12, null, null, null] },
+    lines: { pick: ['Siuuu!', 'I am Cristiano.'], start: ['Vamos!', 'I am the best. I always say it.', "Let's win this."], boost: ['Siuuuuu!', 'Goooal!', 'Bicycle kick!', 'Vamos!'], hype: ['Talent without work is nothing.', 'I am not finished.', 'Seven! The number of champions.', 'Your love makes me strong.'], over: ['Where was the referee?', 'I will come back stronger.', 'This is not the end.'], chat: ['Drink water. Not cola.', 'Muito bom.', 'Dreams are not what you see in your sleep.', 'I see only the goal.', 'Top scorer. Again.', 'Eu estou aqui!'] },
+    tiers: [{ label: 'ROYAL WHITE', c: { shirt: 0xf4f4f4, sleeves: 0xf4f4f4, pants: 0xf4f4f4 } }, { label: 'GOLDEN BOOT', c: { shirt: 0xf2d040, sleeves: 0x1a3a8a, pants: 0x1a3a8a, shoes: 0xffc83a } }, { label: 'THE GOAT', c: { shirt: 0xffc83a, sleeves: 0xffc83a, pants: 0x16161c }, acc: ['crown'], aura: [3.2, 2.4, 0.4] }] },
+  { name: 'KHABY LAME', tag: 'SAYS NOTHING · PROVES EVERYTHING', boostText: '🤷', aura: C(3, 2.6, 0.6), world: W_HACK, voice: { ...VM, pitch: 0.9, rate: 1, mute: true },
+    song: { bpm: 104, root: 65.41, prog: [[0, 'maj'], [-3, 'min'], [5, 'maj'], [7, 'maj']], drums: 'boombap', lead: 'pluck', pad: 'triangle', mel: [12, null, 16, null, 19, null, 16, null, 21, null, 19, null, 16, null, null, null, 12, null, 16, null, 19, null, 24, null, 23, null, 19, null, 16, null, null, null] },
+    lines: { pick: ['...', '*shrugs*'], start: ['*points at the road*', '*deep sigh*', '...'], boost: ['*shrugs*', '*just does it the easy way*', '*open hands*', '...'], hype: ['*stares into the camera*', '*shrugs, again*', '*it was that simple*', '...'], over: ['*slow blink*', '*sigh*', '...'], chat: ['*raises eyebrows*', '*points with both hands*', '*shakes head*', '*silence*', '*looks at you, disappointed*', '*shrug*'] },
+    tiers: [{ label: 'CLEAN FIT', c: { shirt: 0xf4f4f4 } }, { label: 'RUNWAY SUIT', c: { shirt: 0x8a1a22, sleeves: 0x8a1a22, pants: 0x8a1a22 }, acc: ['shades'] }, { label: 'MOST FOLLOWED', c: { shirt: 0xffc83a, sleeves: 0xffc83a }, acc: ['crown', 'chain'], aura: [3, 2.6, 0.6] }] },
+  { name: 'DRAKE', tag: 'CHAMPAGNE PAPI · THE 6IX', boostText: 'GOD\u2019S PLAN!', aura: C(3.2, 2.4, 0.5), world: W_SIX, voice: { ...VM, pitch: 0.9, rate: 0.95 },
+    song: { bpm: 96, root: 51.91, prog: [[0, 'min'], [-4, 'maj'], [-2, 'maj'], [-5, 'min']], drums: 'trap', lead: 'bell', pad: 'sine', mel: [15, null, null, 12, null, null, 10, null, 12, null, null, null, 7, null, null, null, 15, null, null, 12, null, null, 17, null, 15, null, null, 12, 10, null, null, null] },
+    lines: { pick: ["Yeah. It's Drizzy.", 'Six God, checking in.'], start: ['Started from the bottom, now we here.', "Let's run it, for the six.", 'More life.'], boost: ["God's plan!", 'Six God!', 'Champagne Papi!', 'Nothing was the same!'], hype: ["I only love my bed and my score, I'm sorry.", 'What a time to be alive.', 'Views from the top.', "That's a certified banger."], over: ["I'm upset.", 'Take care.', 'Call me on my cell phone.'], chat: ['You used to call me on my cell phone.', 'O V O.', 'Toronto, stand up.', 'No new friends.', 'Kiki, do you love me?', "I'm just saying, you could do better."] },
+    tiers: [{ label: 'OVO PUFFER', c: { shirt: 0xffc83a, sleeves: 0xffc83a } }, { label: 'CERTIFIED', c: { shirt: 0x8a1a22, sleeves: 0x8a1a22 }, acc: ['chain'] }, { label: 'SIX GOD', c: { shirt: 0xf4f4f4, sleeves: 0xf4f4f4, pants: 0xf4f4f4 }, acc: ['shades', 'crown'], aura: [3.2, 2.4, 0.5] }] },
+  { name: 'GIGACHAD', tag: 'YES.', boostText: 'YES.', aura: C(2.8, 2.8, 2.8), world: W_CHAD, voice: { ...VM, pitch: 0.4, rate: 0.8 },
+    song: { bpm: 100, root: 49, prog: [[0, 'min'], [-4, 'maj'], [-2, 'maj'], [0, 'min']], drums: 'phonk', lead: 'choir', pad: 'sawtooth', mel: [12, null, null, null, 15, null, null, null, 14, null, null, null, 10, null, null, null, 12, null, null, null, 19, null, null, null, 17, null, null, null, 15, null, null, null] },
+    lines: { pick: ['Yes.', 'Good morning.'], start: ['Yes.', 'I run because I can.', 'Average runner fan? No. Enjoyer.'], boost: ['Yes.', 'Sigma.', 'Jawline.', 'Effortless.'], hype: ['I respect your opinion.', 'Peak performance.', 'As expected.', 'Thank you. I know.'], over: ['A worthy obstacle.', 'I fall. I rise.', 'Yes.'], chat: ['I drink water.', 'I sleep eight hours.', 'I hold the door open.', 'I say thank you to the bus driver.', 'I compliment my opponents.', 'No days off.'] },
+    tiers: [{ label: 'BLACK TANK', c: { shirt: 0x18181a } }, { label: 'MARBLE STATUE', c: { skin: 0xe8e8e8, shirt: 0xe8e8e8, sleeves: 0xe8e8e8, hands: 0xe8e8e8 } }, { label: 'GIGA SIGMA', c: { skin: 0xd4d4d8, shirt: 0xd4d4d8, sleeves: 0xd4d4d8, hands: 0xd4d4d8, pants: 0xffc83a }, acc: ['shades', 'crown'], aura: [3, 3, 3] }] },
+  { name: 'MYRON', tag: 'FRESH AND FIT PODCASTER', boostText: 'FACTS!', aura: C(3.2, 0.4, 0.3), world: W_STUDIO, voice: { ...VM, pitch: 1.0, rate: 1.3, lang: /en-US/i },
     song: { bpm: 92, root: 49, prog: [[0, 'min'], [5, 'min'], [8, 'maj'], [7, 'maj']], drums: 'boombap', lead: 'triangle', pad: 'triangle', mel: [15, null, 12, null, 10, 12, null, null, 15, null, 17, 15, 12, null, null, null, 19, null, 17, null, 15, 17, null, 12, 10, null, 7, null, null, null, null, null] },
-    lines: { pick: ["Let's get it!"], start: ['Stay fresh, stay fit!'], boost: ['High value sprint!', "Let's go!"], hype: ['Facts!'], over: ['Hold that L.'] } },
-  'THE WEEKND': { world: W_VEGAS, voice: { pitch: 1.1, rate: 1.0 },
-    song: { bpm: 168, root: 43.65, prog: [[0, 'min'], [-4, 'maj'], [3, 'maj'], [-2, 'maj']], drums: 'synth', lead: 'square', arp: true, mel: [12, null, 15, null, 17, null, 15, 12, null, null, 10, null, 12, null, null, null, 12, null, 15, null, 19, null, 17, 15, null, null, 12, null, 10, null, null, null] },
-    lines: { pick: ['Welcome to the after hours.'], start: ["Starboy, let's ride."], boost: ['Starboy!', 'Blinding!'], hype: ['Out of time? Never.'], over: ['After hours... over.'] } },
-  'LISA': { world: W_STAGE, voice: { pitch: 1.5, rate: 1.1, prefer: /female|samantha|zira|victoria|karen/i },
+    lines: { pick: ["Let's get it!", "What's up guys, welcome to the pod."], start: ['Stay fresh, stay fit!', "Let's get this show started.", "We're going after hours."], boost: ['High value sprint!', "Let's go!", 'Facts!', 'Checkmate!'], hype: ['Facts!', "That's just the reality.", 'The numbers do not lie.', 'W take.'], over: ['Hold that L.', "Alright, you're off the pod.", 'Cut the mic.'], chat: ['Super chats, read them out.', "What's your body count? Just kidding. Run.", 'Let me finish. Let me finish.', 'Is that a high value obstacle?', 'Chat, am I wrong?', 'Hit the like button, guys.'] },
+    tiers: [{ label: 'BLACK TRACKSUIT', c: { shirt: 0x111114, sleeves: 0x111114 } }, { label: 'TAILORED SUIT', c: { shirt: 0x1c2547, sleeves: 0x1c2547, pants: 0x1c2547, shoes: 0x111111 }, acc: ['chain'] }, { label: 'HIGH VALUE', c: { shirt: 0xf2f2f2, sleeves: 0xf2f2f2, pants: 0xf2f2f2 }, acc: ['shades'], aura: [3, 2.4, 0.5] }] },
+  { name: 'THE WEEKND', tag: 'AFTER HOURS', boostText: 'STARBOY!', aura: C(3.2, 0.2, 0.3), world: W_VEGAS, voice: { ...VM, pitch: 1.25, rate: 0.95 },
+    song: { bpm: 170, root: 43.65, prog: [[0, 'min'], [-4, 'maj'], [3, 'maj'], [-2, 'maj']], drums: 'synth', lead: 'supersaw', arp: true, mel: [12, null, 15, null, 17, null, 15, 12, null, null, 10, null, 12, null, null, null, 12, null, 15, null, 19, null, 17, 15, null, null, 12, null, 10, null, null, null] },
+    lines: { pick: ['Welcome to the after hours.', "It's the Weeknd."], start: ["Starboy, let's ride.", 'The city is cold and empty tonight.', "I've been on my own for long enough."], boost: ['Starboy!', 'Blinding!', "I can't feel my face!", 'Ooooh, yeah!'], hype: ['Out of time? Never.', "I'm a starboy.", 'Save your tears for another day.', 'The night is ours.'], over: ['After hours... over.', 'Save your tears.', 'I ran out of time.'], chat: ['Sin City is cold tonight.', 'X O.', 'The lights are blinding.', 'Die for you? Maybe later.', 'Call out my name.', 'Dawn is coming.'] },
+    tiers: [{ label: 'STARBOY', c: { shirt: 0x141416, sleeves: 0x141416 }, acc: ['chain'] }, { label: 'DAWN', c: { shirt: 0xe8e8e8, sleeves: 0xe8e8e8, pants: 0xe8e8e8 } }, { label: 'BLINDING LIGHTS', c: { shirt: 0xff2030, sleeves: 0xff2030, pants: 0x111114 }, acc: ['shades'], aura: [3.2, 0.3, 0.4] }] },
+  { name: 'LISA', tag: 'K-POP STAR', boostText: 'LALISA!', aura: C(3.2, 0.6, 1.8), world: W_STAGE, voice: { ...VF, pitch: 1.35, rate: 1.1 },
     song: { bpm: 128, root: 51.91, prog: [[0, 'min'], [-4, 'maj'], [-2, 'maj'], [3, 'maj']], drums: 'edm', lead: 'pluck', pad: 'sawtooth', mel: [12, 12, null, 15, null, 12, 10, null, 12, null, 15, 17, null, 15, 12, null, 19, 19, null, 17, null, 15, 12, null, 10, null, 12, null, null, null, null, null] },
-    lines: { pick: ['Blackpink in your area!'], start: ["Lalisa, let's go!"], boost: ['Lalisa!', 'Money!'], hype: ['Pink venom!'], over: ['Shut down.'] } },
-  'NEON SHIP': { world: W_SYNTH, voice: { pitch: 0.5, rate: 0.85 },
+    lines: { pick: ['Blackpink in your area!', "Hi, I'm Lisa!"], start: ["Lalisa, let's go!", 'Are you ready?', 'Hit you with that du-du-du!'], boost: ['Lalisa!', 'Money!', 'Pink venom!', 'Rockstar!'], hype: ['Pink venom!', "How you like that?", 'Kill this love!', 'Lilies, make some noise!'], over: ['Shut down.', 'Thank you, Blinks.', 'Encore next time!'], chat: ['Catch me if you can.', 'Dance break!', 'Say la-la-la-Lisa.', 'Love you, Lilies!', "Don't know what to do.", 'World tour, sold out.'] },
+    tiers: [{ label: 'PINK VENOM', c: { shirt: 0xff4fa0, sleeves: 0xff4fa0, pants: 0x111114 } }, { label: 'LALISA GOLD', c: { shirt: 0xd4a62a, sleeves: 0xd4a62a, pants: 0xd4a62a, shoes: 0xd4a62a } }, { label: 'STAGE QUEEN', c: { shirt: 0xf6f0ff, sleeves: 0xf6f0ff, pants: 0xf6f0ff }, acc: ['crown'], aura: [3, 0.6, 1.8] }] },
+  { name: 'NEON SHIP', ship: true, tag: 'THE ORIGINAL', boostText: 'OVERDRIVE!', aura: C(3, 0.4, 2.4), world: W_SYNTH, voice: { ...VM, pitch: 0.5, rate: 0.85 },
     song: { bpm: 116, root: 55, prog: [[0, 'min'], [-4, 'maj'], [3, 'maj'], [-2, 'maj']], drums: 'synth', arp: true },
-    lines: { pick: ['Neon Drift, online.'], start: ['Engaging drive.'], boost: ['Overdrive!'], hype: ['Combo maximum.'], over: ['Signal lost.'] } },
-};
-const TIERS = {
-  'GOKU': [{ label: 'SUPER SAIYAN', c: { hair: 0xffd23a }, aura: [3, 2.3, 0.3] }, { label: 'SUPER SAIYAN BLUE', c: { hair: 0x2ad6ff }, aura: [0.4, 2.2, 3.4] }, { label: 'ULTRA INSTINCT', c: { hair: 0xdfe4ee, shirt: 0x22305e }, aura: [2.6, 2.8, 3.4] }],
-  'NARUTO': [{ label: 'SAGE MODE', c: { shirt: 0xd8241c, sleeves: 0xd8241c } }, { label: 'NINE-TAILS CHAKRA', c: { shirt: 0xffb21a, sleeves: 0xffb21a, pants: 0xffb21a }, e: { shirt: 0x803000, sleeves: 0x803000, pants: 0x803000 }, aura: [3.2, 1.6, 0.2] }, { label: 'BARYON MODE', c: { shirt: 0xff5a2a, sleeves: 0xff5a2a, pants: 0xff5a2a, hair: 0xffa060 }, e: { shirt: 0x801800, sleeves: 0x801800, pants: 0x801800 }, aura: [3.2, 0.6, 0.3] }],
-  'DONALD TRUMP': [{ label: 'BLACK TIE', c: { shirt: 0x0c0c10, sleeves: 0x0c0c10, pants: 0x0c0c10 } }, { label: 'GOLD SUIT', c: { shirt: 0xd4a62a, sleeves: 0xd4a62a, pants: 0xd4a62a }, acc: ['chain'] }, { label: 'KING OF WINNING', acc: ['crown'], aura: [3.2, 2.4, 0.5] }],
-  'SPIDER-MAN': [{ label: 'SYMBIOTE SUIT', c: { skin: 0x0e0e14, shirt: 0x0e0e14, shoes: 0x0e0e14, sleeves: 0x0e0e14, hands: 0x0e0e14, blue: 0x0e0e14, pants: 0x0e0e14, web: 0x202030 } }, { label: 'IRON SPIDER', c: { skin: 0xa0101a, shirt: 0xa0101a, shoes: 0xa0101a, sleeves: 0xa0101a, hands: 0xa0101a, blue: 0xd4a62a, pants: 0xd4a62a, web: 0xd4a62a } }, { label: 'SPIDER-VERSE', c: { skin: 0x111116, shirt: 0x111116, sleeves: 0x111116, pants: 0x111116, blue: 0x111116, hands: 0x111116, web: 0xff2030, shoes: 0xff2030 }, e: { web: 0x800010 }, aura: [3.2, 0.3, 0.4] }],
-  'CLAVICULAR': [{ label: 'DESIGNER DRIP', c: { shirt: 0xf2f2f2, pants: 0x15151a } }, { label: 'ASCENDED', c: { shirt: 0x0d0d10 }, acc: ['chain', 'shades'] }, { label: 'MOG GOD', c: { shirt: 0xe8f6ff }, e: { shirt: 0x103040 }, aura: [0.6, 2.2, 3.2] }],
-  'ANDREW TATE': [{ label: 'SUIT UP', c: { shirt: 0x1b1b22, sleeves: 0x1b1b22, pants: 0x1b1b22 }, acc: ['shades'] }, { label: 'BUGATTI BLUE', c: { shirt: 0x1d4fd6, sleeves: 0x1d4fd6, pants: 0x1d4fd6 }, acc: ['chain'] }, { label: 'TOP G', c: { shirt: 0xc9a227, sleeves: 0xc9a227, pants: 0x111111 }, aura: [3.2, 2.4, 0.5] }],
-  'WIZARD LIZ': [{ label: 'WIZARD ROBE', c: { shirt: 0x5a2ad0, sleeves: 0x5a2ad0, skirt: 0x5a2ad0 } }, { label: 'ENCHANTRESS', c: { shirt: 0xff3fa0, sleeves: 0xff3fa0, skirt: 0xff3fa0, hat: 0xff3fa0 }, e: { shirt: 0x400818 } }, { label: 'GOLD SORCERESS', c: { shirt: 0xd4a62a, sleeves: 0xd4a62a, skirt: 0xd4a62a, hat: 0xd4a62a }, aura: [3, 1, 2.8] }],
-  'MYRON': [{ label: 'BLACK TRACKSUIT', c: { shirt: 0x111114, sleeves: 0x111114 } }, { label: 'TAILORED SUIT', c: { shirt: 0x1c2547, sleeves: 0x1c2547, pants: 0x1c2547, shoes: 0x111111 }, acc: ['chain'] }, { label: 'HIGH VALUE', c: { shirt: 0xf2f2f2, sleeves: 0xf2f2f2, pants: 0xf2f2f2 }, acc: ['shades'], aura: [3, 2.4, 0.5] }],
-  'THE WEEKND': [{ label: 'STARBOY', c: { shirt: 0x141416, sleeves: 0x141416 }, acc: ['chain'] }, { label: 'DAWN', c: { shirt: 0xe8e8e8, sleeves: 0xe8e8e8, pants: 0xe8e8e8 } }, { label: 'BLINDING LIGHTS', c: { shirt: 0xff2030, sleeves: 0xff2030, pants: 0x111114 }, e: { shirt: 0x600008, sleeves: 0x600008 }, acc: ['shades'], aura: [3.2, 0.3, 0.4] }],
-  'LISA': [{ label: 'PINK VENOM', c: { shirt: 0xff4fa0, skirt: 0x111114 } }, { label: 'LALISA GOLD', c: { shirt: 0xd4a62a, skirt: 0xd4a62a, shoes: 0xd4a62a } }, { label: 'STAGE QUEEN', c: { shirt: 0xf6f0ff, skirt: 0xf6f0ff }, e: { shirt: 0x302040, skirt: 0x302040 }, acc: ['crown'], aura: [3, 0.6, 1.8] }],
-  'NEON SHIP': [{ label: 'OVERDRIVE CORE', aura: [0.4, 2.6, 3] }, { label: 'HYPER HULL', aura: [3.2, 1.3, 0.2] }, { label: 'NEON LEGEND', aura: [3, 3, 3] }],
-};
-CHARS.forEach(c => Object.assign(c, EXTRA[c.name], { tiers: TIERS[c.name] }));
-const TIER_AT = [2000, 6000, 15000];
+    lines: { pick: ['Neon Drift, online.'], start: ['Engaging drive.', 'Systems nominal.'], boost: ['Overdrive!', 'Maximum thrust.'], hype: ['Combo maximum.', 'Efficiency: one hundred percent.'], over: ['Signal lost.'], chat: ['Scanning the grid.', 'Obstacle detected.', 'Pilot heart rate: elevated.'] },
+    tiers: [{ label: 'OVERDRIVE CORE', aura: [0.4, 2.6, 3] }, { label: 'HYPER HULL', aura: [3.2, 1.3, 0.2] }, { label: 'NEON LEGEND', aura: [3, 3, 3] }] },
+];
+CHARS.forEach(c => { c.trail = c.aura; });
+const TIER_AT = [1500, 5000, 12000];
+const TKEY = { shirt: 'top', sleeves: 'sleeve', pants: 'pants', shoes: 'shoes', skin: 'skin', hands: 'hands', blue: 'side', hair: 'hair' };
 let tier = 0, curAura = new THREE.Color();
 function setTier(n) {
-  tier = n; const r = rig; r.tier = n; r.orig = r.orig || {};
+  tier = n; curAura.copy(def.aura);
+  const o = {}, acc = new Set();
+  for (let i = 0; i < n; i++) { const t = def.tiers[i]; for (const [k, v] of Object.entries(t.c || {})) if (TKEY[k]) o[TKEY[k]] = v; for (const a of t.acc || []) acc.add(a); if (t.aura) curAura.setRGB(...t.aura); }
+  if (!def.ship && !rig.outfit) blockTier(n);
+  if (rig.outfit) {
+    const base = RIDERS[def.name].outfit, f = { ...base, ...o };
+    if (o.skin && !o.hands && base.hands === undefined) f.hands = o.skin;
+    if (o.top && !o.sleeve && base.sleeve === undefined) f.sleeve = o.top;
+    rig.outfit(f); if (rig.mats.hair) rig.mats.hair.color.set(f.hair ?? 0x222222);
+    for (const [k, a] of Object.entries(rig.acc)) a.visible = acc.has(k);
+  }
+  shield.material.color.copy(curAura); boostLight.color.copy(curAura).multiplyScalar(1 / 3.2);
+}
+
+// ---------- voice ----------
+let voiceOn = true, lastSay = -99, quoteTimer = 0;
+const FEM = /female|samantha|zira|victoria|karen|susan|hazel|jenny|aria|sonia|libby|moira|tessa|fiona|michelle|allison|ava|kate|serena/i, MALE = /\bmale|david|daniel|fred|alex|george|james|mark|guy|ryan|tom|oliver|arthur|aaron|gordon|rishi|thomas/i;
+const voiceCache = {};
+function pickVoice(V) {
+  const all = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); if (!all.length) return null;
+  const k = V.g + (V.lang || ''); if (voiceCache[k]) return voiceCache[k];
+  const sc = v => (V.g === 'f' ? (FEM.test(v.name) ? 4 : MALE.test(v.name) ? -4 : 0) : (FEM.test(v.name) ? -4 : MALE.test(v.name) ? 4 : 0)) + (V.lang && V.lang.test(v.lang.replace('_', '-')) ? 2 : 0) + (/natural|google|premium|enhanced/i.test(v.name) ? 1 : 0);
+  return voiceCache[k] = all.slice().sort((a, b) => sc(b) - sc(a))[0];
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { for (const k in voiceCache) delete voiceCache[k]; };
+const lastLine = {};
+function say(list, force) {
+  if (!list || !list.length) return;
+  let line; do line = list[Math.floor(Math.random() * list.length)]; while (list.length > 1 && line === lastLine[def.name]);
+  lastLine[def.name] = line;
+  const q = $('quote'); q.textContent = '\u201C' + line + '\u201D'; q.classList.add('on');
+  clearTimeout(quoteTimer); quoteTimer = setTimeout(() => q.classList.remove('on'), 2400);
+  lastSay = performance.now();
+  const V = def.voice;
+  if (!voiceOn || !window.speechSynthesis || V.mute) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(line.replace(/\*/g, ''));
+  u.pitch = V.pitch; u.rate = V.rate; u.volume = 1;
+  const pick = pickVoice(V); if (pick) u.voice = pick;
+  speechSynthesis.speak(u);
+}
+// ---------- more riders ----------
+const glasses = (col = '#111') => (x) => { x.strokeStyle = col; x.lineWidth = 4; for (const s of [-1, 1]) { x.beginPath(); x.roundRect(128 + s * 44 - 26, 110, 52, 36, 10); x.stroke(); } x.beginPath(); x.moveTo(110, 124); x.lineTo(146, 124); x.stroke(); };
+function peakedCap(r, hex, band = 0xc01020) {
+  const m = std(hex, { roughness: 1, envMapIntensity: 0 }), g = new THREE.Group(); r.head.add(g);
+  g.add(pm(P.cyl, m, 0, 1.775, -0.005, 0.105, 0.035, 0.125), pm(P.cyl, m, 0, 1.815, -0.005, 0.135, 0.03, 0.15), pm(P.cyl, std(band), 0, 1.782, -0.005, 0.107, 0.02, 0.127), pm(P.cyl, std(0x0c0c0c, { roughness: 0.3 }), 0, 1.762, 0.1, 0.085, 0.008, 0.06), pm(P.sph, std(0xffc83a, { metalness: 1, roughness: 0.25 }), 0, 1.8, 0.125, 0.016));
+}
+const medals = r => { for (let k = 0; k < 6; k++) r.chest.add(pm(P.box, std([0xffc83a, 0xc01020, 0x2a6ad8][k % 3], { metalness: 0.6, roughness: 0.3 }), 0.05 + (k % 3) * 0.028, 1.4 - (k / 3 | 0) * 0.025, 0.118, 0.022, 0.016, 0.008)); };
+const SUIT = (c, tie, o = {}) => ({ top: c, pants: c, shoes: 0x0c0c0c, inner: 0xffffff, vneck: 0.32, innerW: 0.075, tieOn: 1, tie, hairFront: 1.75, hairBack: 1.62, ...o });
+Object.assign(RIDERS, {
+  'WONYOUNG': { female: true, outfit: { skin: 0xf8dcc8, hair: 0x2a1a14, top: 0xffb8d8, sleeve: 0xffb8d8, pants: 0xf8f4f8, shoes: 0xf8f4f8, shoeY: 0.4, sleeveX: 0.3, pantsY: 0.72, hairFront: 1.76, hairBack: 1.58 },
+    face: { iris: '#3a2418', brow: '#3a2418', browW: 4, lips: '#e0607a', lashW: 4, wing: true, eyeW: 19, eyeH: 9, smile: true, blush: 'rgba(255,120,150,0.28)', shadow: 'rgba(240,150,180,0.2)' },
+    hair(r) { longHair(r, 0x2a1a14, { len: 0.46, bangs: true }); r.head.add(pm(P.sph, std(0xff5fa8), 0.07, 1.76, 0.06, 0.022, 0.014, 0.014)); } },
+  'NAY TOE': { outfit: SUIT(0x7a1a2a, 0x111111, { skin: 0xd8a27a, hair: 0x100c0a, tieOn: 0, inner: 0x16161c }),
+    face: { iris: '#2a1a10', brow: '#100c0a', browW: 6, smile: true, eyeH: 7, lips: '#a05a4a' }, hair(r) { shortHair(0x100c0a, { h: 1.06, w: 1.05 })(r); const q = pm(P.sph, r.mats.hair, 0.01, 1.775, 0.06, 0.07, 0.035, 0.06); r.head.add(q); } },
+  'MIN AUNG HLAING': { outfit: { skin: 0xd0a078, hair: 0x2a2826, top: 0x4a5a34, pants: 0x4a5a34, shoes: 0x0c0c0c, inner: 0x6a7a4a, vneck: 0.16, innerW: 0.05, tieOn: 1, tie: 0x2a3420, beltOn: 1, belt: 0x2a2010, hairFront: 1.75, hairBack: 1.62 },
+    face: { iris: '#2a1a10', brow: '#2a2826', browW: 5, eyeH: 6, lips: '#9a5a4a', extra: glasses('#3a3a3a') }, hair(r) { shortHair(0x2a2826)(r); peakedCap(r, 0x4a5a34); }, extra: medals },
+  'XI JINPING': { outfit: SUIT(0x14182a, 0xc01020, { skin: 0xe8b890, hair: 0x100c0a }),
+    face: { iris: '#2a1a10', brow: '#100c0a', browW: 5, eyeH: 6, eyeW: 16, lips: '#a8625a', smile: false, blush: 'rgba(220,120,100,0.14)' }, hair: shortHair(0x100c0a, { h: 1.03, w: 1.07, d: 1.06 }) },
+  'KIM JONG UN': { outfit: { skin: 0xf0c8a8, hair: 0x0c0a0a, top: 0x16161a, pants: 0x16161a, shoes: 0x0c0c0c, hairFront: 1.765, hairBack: 1.7 },
+    face: { iris: '#2a1a10', brow: '#0c0a0a', browW: 4, eyeH: 6, eyeW: 15, smile: true, lips: '#b06a5a', blush: 'rgba(230,120,100,0.2)' },
+    hair(r) { const m = r.mats.hair = std(0x0c0a0a, { roughness: 0.6 }); r.head.add(pm(P.rbox, m, 0, 1.785, 0, 0.19, 0.075, 0.2)); }, extra(r) { r.root.scale.set(1.16, 0.97, 1.2); r.chest.add(pm(P.sph, std(0xc01020), -0.06, 1.42, 0.12, 0.012)); } },
+});
+const lantern = () => obj(false, pm(P.cyl, sm(0x5a1a10), 0, 1.5, 0, 0.05, 3.0, 0.05), pm(P.sph, gm(3, 0.4, 0.2), 0, 2.2, 0, 0.75, 0.6, 0.75), pm(P.cyl, GOLD(), 0, 2.8, 0, 0.3, 0.12, 0.3), pm(P.cyl, GOLD(), 0, 1.6, 0, 0.3, 0.12, 0.3), pm(P.cyl, sm(0x5a1a10), 0, 0.06, 0, 0.5, 0.12, 0.5));
+const pot = () => obj(true, pm(P.cyl, CHROME(), 0, 0.45, 0, 0.9, 0.9, 0.9), pm(P.cyl, sm(0x2a2a30, 0.8, 0.3), 0, 0.94, 0, 0.94, 0.08, 0.94), pm(P.sph, BLACK(), 0, 1.05, 0, 0.14), pm(P.box, BLACK(), -1.05, 0.7, 0, 0.3, 0.1, 0.3), pm(P.box, BLACK(), 1.05, 0.7, 0, 0.3, 0.1, 0.3));
+const strawberry = () => obj(true, (m => (m.rotation.x = Math.PI, m))(pm(P.cone, sm(0xe0203a, 0.1, 0.35), 0, 0.6, 0, 0.7, 1.2, 0.7)), pm(P.dome, sm(0xe0203a, 0.1, 0.35), 0, 1.2, 0, 0.7, 0.3, 0.7), pm(P.cone, sm(0x3a9a3a), 0, 1.5, 0, 0.4, 0.3, 0.4));
+const clap = () => obj(false, pm(P.rbox, BLACK(), 0, 1.2, 0, 2.6, 1.9, 0.2), pm(P.plane, label('SCENE 1\nTAKE 99', '#16161c', '#fff', 256, 180), 0, 1.15, 0.11, 2.4, 1.6, 1), (m => (m.rotation.z = 0.18, m))(pm(P.plane, label('/ / / / / /', '#fff', '#111', 256, 40), -0.05, 2.45, 0.11, 2.6, 0.4, 1)));
+const _bg = { pole: new THREE.CylinderGeometry(0.08, 0.08, 7, 6), flag: new THREE.BoxGeometry(2.2, 1.4, 0.06), base: new THREE.BoxGeometry(3, 2.2, 3), top: new THREE.BoxGeometry(2.2, 5, 2.2), lamp: new THREE.SphereGeometry(0.3, 8, 6) };
+const bannerProp = (col, stone) => { const fm = std(col), sm_ = std(stone, { flatShading: true }), pm_ = std(0xb0b0b8), lm = glowMat(3, 2.4, 1.2);
+  return function (g, sd, i) {
+    if (i % 3 === 1) { g.add(mesh(_bg.base, sm_, sd * 5, 1.1), mesh(_bg.top, sm_, sd * 5, 4.7)); return; }
+    g.add(mesh(_bg.pole, pm_, 0, 3.5), mesh(_bg.flag, fm, sd * 1.15, 6.2), mesh(_bg.lamp, lm, 0, 7.1));
+  }; };
+const W_IVE = { ...W_GLAM, hor: 0x9a5a8a, glow: [1, 0.75, 0.9], colors: [[3, 1, 2], [3, 2.6, 2.8]], boss: { name: 'THE PAPARAZZI', head: 0x1a1a22, eye: [3, 3, 3], lens: true }, prop: W_STAGE.prop };
+W_IVE.objs = [strawberry, O.lightstick([3.2, 1.2, 2.2]), O.sign('LUCKY\nVICKY', '#ffb8d8', '#fff', 0xffffff), O.heartSign, O.monitor('IVE', '#ffd0e4', '#a03070'), O.barrier('DIVE ONLY', '#fff', '#e0407a'), O.crate('PHOTOCARDS', '#ffe8f2', '#a03070', 0xffd0e4), O.bag(0xffb8d8, 'RIBBON', '#fff'), O.phone('FANCAM\n\u2665 9M', '#201020', '#ff8ac8'), O.can('STRAWBERRY\nMILK', '#ffd0e4', '#e0407a', 0.55, 1.2, 0xffffff)];
+const W_FILM = { ...W_SIX, boss: { name: 'THE CRITICS', head: 0x2a2a34, eye: [3, 2.4, 0.5], shades: true }, orb: tokenOrb('\u2605', '#ffc83a', '#7a1a2a', 1.8) };
+W_FILM.objs = [O.camera, clap, O.trophy, O.chair(0xffc83a), O.ringLight, O.vinyl(0x16161c), O.sign('ACADEMY\nNIGHT', '#7a1a2a', '#ffc83a', 0xffc83a), O.barrier('RED CARPET', '#b00818', '#ffc83a'), O.crate('COSTUMES', '#3a2a60', '#fff', 0x8a5a32), O.monitor('ACTION!', '#111', '#ffc83a'), O.phone('TIKTOK\nDANCE', '#101018', '#ff4060')];
+const W_PARADE = { ...W_GOLD, hor: 0x4a5038, mid: [0.14, 0.16, 0.1], top: [0.02, 0.03, 0.03], glow: [0.8, 0.9, 0.6], sun: [[1, 0.8, 0.4], [1, 1, 0.8]], halo: [0.9, 0.9, 0.6], hemi: [0xf0f0d8, 0x14180c, 0.85], sunCol: 0xfff0c8,
+  ground: { base: [0.05, 0.06, 0.035], road: [0.06, 0.06, 0.06], line: [0.5, 0.5, 0.3], lineR: [1, 0.9, 0.4], edge: [1.4, 1.2, 0.4], grid: 0.3 }, colors: [[2.8, 2.4, 0.6], [3, 0.5, 0.3]], orbColor: [3, 2.6, 0.6],
+  boss: { name: 'THE PEOPLE', head: 0xd8d8d8, eye: [3, 0.4, 0.3], teeth: true }, orb: tokenOrb('\u2605', '#ffc83a', '#8a1a10', 1.7) };
+W_PARADE.prop = bannerProp(0xc8281e, 0x6a7050);
+W_PARADE.objs = [pot, O.barrier('ROADBLOCK', '#f2d040', '#111'), O.sign('ELECTION\nSOON\u2122', '#f4f4f4', '#c01020'), O.crate('MEDALS', '#4a5a34', '#ffc83a', 0x3a4a28), O.monitor('STATE TV', '#1a3a1a', '#fff'), O.sign('POWER\nCUT', '#111', '#f2d040'), O.cones, O.cabinet('EMERGENCY\nEXTENDED', '#3a4a28', '#fff', 0x4a5a34), O.can('TEA MIX', '#c8281e', '#ffe7a0', 0.6, 1.2, 0xffc83a)];
+const W_RED = { ...W_GOLD, hor: 0x7a1414, mid: [0.3, 0.05, 0.04], top: [0.05, 0.005, 0.01], glow: [1, 0.5, 0.2], sun: [[1, 0.3, 0.1], [1, 0.9, 0.4]], halo: [1, 0.5, 0.2], hemi: [0xffe0c0, 0x200804, 0.85], sunCol: 0xffd0a0,
+  ground: { base: [0.09, 0.015, 0.01], road: [0.07, 0.03, 0.03], line: [0.8, 0.6, 0.15], lineR: [1, 0.85, 0.3], edge: [1.6, 1.2, 0.3], grid: 0.35 }, colors: [[3.2, 0.5, 0.3], [3.2, 2.4, 0.5]], orbColor: [3.2, 2.4, 0.5],
+  boss: { name: 'THE HONEY BEAR', head: 0xf2b830, eye: [0.1, 0.1, 0.1], ears: 0xf2b830, arms: 0xf2b830 }, orb: tokenOrb('\u2605', '#de2910', '#ffde00', 1.7) };
+W_RED.prop = bannerProp(0xde2910, 0x8a2018);
+W_RED.objs = [lantern, O.can('HUNNY', '#f2b830', '#5a3a00', 0.75, 1.2, 0x8a5a1a), O.barrier('GREAT WALL', '#9a8a78', '#fff'), O.cabinet('GREAT\nFIREWALL', '#200404', '#ff6a30', 0x5a1010), O.sign('404\nNOT FOUND', '#f4f4f4', '#c01020'), O.crate('TEA', '#1a5a2a', '#ffe7a0', 0x8a5a32), O.monitor('SOCIAL\nCREDIT +15', '#111', '#39ff6a'), O.column(0xc01818), O.sign('MADE\nHERE', '#de2910', '#ffde00', 0xffc83a)];
+const W_PYONG = { ...W_PARADE, hor: 0x5a2a2a, mid: [0.2, 0.08, 0.1], glow: [1, 0.5, 0.5], boss: { name: 'THE SANCTIONS', head: 0x1a3a8a, eye: [3, 3, 3], teeth: true, arms: 0x1a3a8a }, orb: tokenOrb('\u2605', '#fff', '#c01020', 1.7) };
+W_PYONG.prop = bannerProp(0xc01020, 0x8a8078);
+W_PYONG.objs = [O.rocket, O.statue, O.crate('SWISS\nCHEESE', '#f2d040', '#7a5a00', 0xf2d040), O.barrier('DMZ', '#f2d040', '#111'), O.monitor('SUPREME\nNEWS', '#c01020', '#fff'), O.sign('LOOKING\nAT\nTHINGS', '#f4f4f4', '#1a3a8a'), O.button('LAUNCH'), O.cabinet('ONE\nCHANNEL', '#111', '#fff', 0x3a3a40), O.ball(sm(0xe87a20, 0, 0.7), 0.7)];
+CHARS.splice(CHARS.length - 1, 0,
+  { name: 'WONYOUNG', tag: 'IVE · LUCKY VICKY', boostText: 'LUCKY VICKY!', aura: C(3.2, 1.2, 2.2), world: W_IVE, voice: { ...VF, pitch: 1.5, rate: 1.05 },
+    song: { bpm: 122, root: 58.27, prog: [[0, 'maj'], [-3, 'min'], [5, 'maj'], [7, 'maj']], drums: 'edm', lead: 'bell', pad: 'sine', mel: [16, null, 19, null, 21, 19, 16, null, 14, null, 16, null, 12, null, null, null, 16, null, 19, null, 24, 23, 19, null, 21, null, 19, null, 16, null, null, null] },
+    lines: { pick: ["Hi, I'm Wonyoung!", 'Dive into IVE!'], start: ["Lucky Vicky, let's go!", 'Today will be a lucky day!', 'Dive, are you ready?'], boost: ['Lucky Vicky!', 'I am!', 'Love dive!', 'After like!'], hype: ['So lucky! Totally lucky Vicky!', 'Even this is lucky!', 'Narcissistic, my god, I love it!', 'Kitsch!'], over: ["It's okay, it's still lucky Vicky!", 'Thank you, Dive!', 'I had fun anyway!'], chat: ['Strawberries are my favourite.', 'Think positive. Wonyoung thinking!', 'Eleven out of ten.', 'I love my Dives.', 'Is the camera on?', 'Ribbon check!'] },
+    tiers: [{ label: 'STAGE OUTFIT', c: { shirt: 0x16161c, sleeves: 0x16161c, pants: 0xe0203a } }, { label: 'PRINCESS CORE', c: { shirt: 0xf8f4f8, sleeves: 0xf8f4f8, pants: 0xffb8d8 }, acc: ['chain'] }, { label: 'IT GIRL', c: { shirt: 0xffc83a, sleeves: 0xffc83a, pants: 0xf8f4f8 }, acc: ['crown'], aura: [3.2, 1.6, 2.4] }] },
+  { name: 'NAY TOE', tag: 'ACADEMY STAR · COMEDY KING', boostText: 'ACTION!', aura: C(3.2, 2.4, 0.5), world: W_FILM, voice: { ...VM, pitch: 1.15, rate: 1.15 },
+    song: { bpm: 112, root: 55, prog: [[0, 'maj'], [5, 'maj'], [-3, 'min'], [7, 'maj']], drums: 'boombap', lead: 'brass', pad: 'triangle', mel: [12, null, 16, 19, null, 16, 21, null, 19, null, 16, null, 14, null, null, null, 12, null, 16, 19, null, 24, 23, null, 21, null, 19, null, 16, null, null, null] },
+    lines: { pick: ['Mingalaba! Nay Toe is here!', 'Lights, camera, Nay Toe!'], start: ['Action!', 'One take only, watch me!', "Let's make a blockbuster!"], boost: ['Action!', 'Academy shot!', 'Hero mode!', 'No stunt double!'], hype: ['And the Academy goes to... me!', "That's a wrap! Perfect take!", 'The audience is laughing already!', 'Box office hit!'], over: ['Cut! Cut! One more take!', 'That will be in the bloopers.', 'Director, I slipped!'], chat: ['Is my hair okay?', 'I do my own dance moves.', 'Comedy is serious business.', 'Thank you to all my fans!', 'Makeup! Where is makeup?', 'This scene needs more drama.'] },
+    tiers: [{ label: 'RED CARPET', c: { shirt: 0x16161c, sleeves: 0x16161c, pants: 0x16161c }, acc: ['shades'] }, { label: 'LEADING MAN', c: { shirt: 0xf4f4f4, sleeves: 0xf4f4f4, pants: 0xf4f4f4 }, acc: ['chain'] }, { label: 'ACADEMY LEGEND', c: { shirt: 0xffc83a, sleeves: 0xffc83a, pants: 0x16161c }, acc: ['crown'], aura: [3.2, 2.4, 0.5] }] },
+  { name: 'MIN AUNG HLAING', tag: 'THE GENERAL · RUNNING FROM THE PEOPLE', boostText: 'EXTENDED!', aura: C(2.4, 2.6, 0.8), world: W_PARADE, voice: { ...VM, pitch: 0.7, rate: 0.85 },
+    song: { bpm: 108, root: 49, prog: [[0, 'min'], [0, 'min'], [5, 'min'], [7, 'maj']], drums: 'march', lead: 'brass', pad: 'triangle', mel: [12, null, 12, null, 15, null, 12, null, 19, null, 17, null, 15, null, null, null, 12, null, 12, null, 15, null, 19, null, 20, null, 19, null, 17, null, null, null] },
+    lines: { pick: ['Everything is under control.', 'I am in charge. I checked.'], start: ['The election will be held soon. Very soon.', 'Temporary measures only.', 'Forward, march!'], boost: ['Emergency extended!', 'Six more months!', 'By my order!', 'Parade speed!'], hype: ['I award myself another medal.', 'A great victory, according to me.', 'State TV will report this.', 'Stability achieved.'], over: ['This did not happen.', 'Cut the internet!', 'I blame everyone else.'], chat: ['Why are the pots and pans so loud?', 'Soon means soon.', 'Who turned off the lights? Oh. Me.', 'I promise. Again.', 'Nobody is chasing me. Do not look back.', 'Another title would be nice.'] },
+    tiers: [{ label: 'MORE MEDALS', c: { shirt: 0x3a4a28, sleeves: 0x3a4a28, pants: 0x3a4a28 }, acc: ['chain'] }, { label: 'WHITE UNIFORM', c: { shirt: 0xf2f2ea, sleeves: 0xf2f2ea, pants: 0xf2f2ea } }, { label: 'SELF-APPOINTED', c: { shirt: 0xd4a62a, sleeves: 0xd4a62a, pants: 0x3a4a28 }, acc: ['crown'], aura: [3, 2.4, 0.5] }] },
+  { name: 'XI JINPING', tag: 'THE CHAIRMAN', boostText: 'GREAT LEAP!', aura: C(3.2, 0.5, 0.3), world: W_RED, voice: { ...VM, pitch: 0.7, rate: 0.8 },
+    song: { bpm: 104, root: 58.27, prog: [[0, 'maj'], [5, 'maj'], [0, 'maj'], [7, 'maj']], drums: 'taiko', lead: 'flute', pad: 'triangle', mel: [12, null, 14, null, 16, null, 19, null, 21, null, 19, null, 16, null, null, null, 21, null, 24, null, 21, null, 19, 16, 14, null, 16, null, 12, null, null, null] },
+    lines: { pick: ['Hello, comrades.', 'The chairman has arrived.'], start: ['The great rejuvenation begins.', 'Forward, together.', 'According to the five year plan.'], boost: ['Great leap!', 'Full speed, high speed rail!', 'Common prosperity!', 'Rejuvenation!'], hype: ['Social credit: plus fifteen.', 'Excellent work, comrade.', 'The plan is ahead of schedule.', 'Harmonious.'], over: ['This content is not available.', 'Social credit: minus one thousand.', 'Error four oh four.'], chat: ['Do not mention the bear.', 'Who put honey on the road?', 'One road. One belt.', 'This run was approved unanimously.', 'The wall is great. Very great.', 'Please remain harmonious.'] },
+    tiers: [{ label: 'MAO SUIT', c: { shirt: 0x3a4a3a, sleeves: 0x3a4a3a, pants: 0x3a4a3a } }, { label: 'RED BANNER', c: { shirt: 0xde2910, sleeves: 0xde2910, pants: 0x14182a }, acc: ['chain'] }, { label: 'CHAIRMAN FOR LIFE', c: { shirt: 0xffc83a, sleeves: 0xffc83a, pants: 0xde2910 }, acc: ['crown'], aura: [3.2, 2.2, 0.4] }] },
+  { name: 'KIM JONG UN', tag: 'SUPREME LEADER · ROCKET MAN', boostText: 'LAUNCH!', aura: C(3.2, 0.5, 0.3), world: W_PYONG, voice: { ...VM, pitch: 0.85, rate: 0.9 },
+    song: { bpm: 120, root: 55, prog: [[0, 'maj'], [5, 'maj'], [7, 'maj'], [0, 'maj']], drums: 'march', lead: 'choir', pad: 'triangle', mel: [12, null, 12, 14, 16, null, 12, null, 17, null, 16, null, 14, null, null, null, 14, null, 14, 16, 17, null, 21, null, 19, null, 17, null, 16, null, null, null] },
+    lines: { pick: ['I am looking at things.', 'The Supreme Leader is here.'], start: ['Begin the parade!', 'Launch sequence, go!', 'Everyone clap. Now.'], boost: ['Launch!', 'Rocket man!', 'Supreme speed!', 'Fire the big one!'], hype: ['A perfect run. As always.', 'I scored eleven holes in one.', 'Everybody clap!', 'The best run in history, says our news.'], over: ['This never happened.', 'Who built this road?!', 'Delete the footage.'], chat: ['I am looking at this obstacle.', 'More cheese.', 'Where is Dennis?', 'Basketball later.', 'My haircut is mandatory.', 'Binoculars, please.'] },
+    tiers: [{ label: 'WHITE TUNIC', c: { shirt: 0xf2f2ea, sleeves: 0xf2f2ea, pants: 0x16161a } }, { label: 'LEATHER COAT', c: { shirt: 0x2a1c14, sleeves: 0x2a1c14, pants: 0x16161a }, acc: ['shades'] }, { label: 'ROCKET MAN', c: { shirt: 0xc01020, sleeves: 0xc01020, pants: 0x16161a }, acc: ['shades', 'crown'], aura: [3.2, 1.2, 0.3] }] },
+);
+CHARS.forEach(c => { c.trail = c.aura; });
+// original heroes
+function buildNova() {
+  const SUIT = 0x2a2f6e, WH = 0xe8eef4;
+  const r = humanoid({ skin: 0xc68a5e, shirt: SUIT, pants: SUIT, shoes: WH, sleeves: SUIT, hands: WH, eyes: null, nose: null });
+  const helmet = r.mats.helmet = std(WH, { roughness: 0.3, metalness: 0.2 }), plate = std(0x9aa4b8, { metalness: 0.6, roughness: 0.3 });
+  box(r.head, 0.66, 0.2, 0.62, helmet, 0, 0.5, 0.01); box(r.head, 0.66, 0.5, 0.2, helmet, 0, 0.3, 0.23);
+  for (const sx of [-1, 1]) { box(r.head, 0.08, 0.5, 0.5, helmet, sx * 0.3, 0.28, 0.02); box(r.head, 0.05, 0.12, 0.12, plate, sx * 0.36, 0.3, 0.02); }
+  box(r.head, 0.5, 0.1, 0.06, helmet, 0, 0.06, -0.26);
+  const visor = r.mats.visor = std(0x0a2a3a, { roughness: 0.1, metalness: 0.6, emissive: 0x16c8e8, emissiveIntensity: 1.6 });
+  box(r.head, 0.5, 0.2, 0.04, visor, 0, 0.3, -0.27);
+  box(r.head, 0.04, 0.3, 0.04, plate, 0.24, 0.72, 0.1); r.head.add(mesh(new THREE.SphereGeometry(0.045, 8, 6), glowMat(3, 0.6, 0.4), 0.24, 0.88, 0.1));
+  box(r.body, 0.46, 0.3, 0.04, plate, 0, 0.52, -0.205);
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.085), glowMat(0.5, 2.6, 3.2)); core.position.set(0, 0.52, -0.24); r.body.add(core);
+  box(r.body, 0.74, 0.09, 0.44, plate, 0, 0.05, 0);
+  for (const sh of [r.shL, r.shR]) { box(sh, 0.27, 0.14, 0.29, std(WH, { roughness: 0.3 }), 0, 0.0, 0); box(sh, 0.23, 0.06, 0.25, plate, 0, -0.5, 0); }
+  for (const h of [r.hipL, r.hipR]) box(h, 0.29, 0.07, 0.32, plate, 0, -0.66, 0);
+  box(r.body, 0.5, 0.52, 0.18, plate, 0, 0.44, 0.29);
+  const flames = [];
+  for (const sx of [-1, 1]) {
+    const th = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.5, 12), std(WH, { roughness: 0.3 })); th.position.set(sx * 0.17, 0.36, 0.4); r.body.add(th);
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 10), glowMat(0.6, 2.4, 3.4)); f.rotation.x = Math.PI; f.position.set(sx * 0.17, -0.1, 0.4); r.body.add(f); flames.push(f);
+  }
+  r.boostFx = (b, t) => { flames.forEach((f, i) => { const k = (b ? 2.2 : 0.8) + Math.sin(t * 38 + i) * 0.25; f.scale.set(b ? 1.4 : 1, k, b ? 1.4 : 1); f.position.y = 0.11 - 0.25 * k; }); core.rotation.y = t * 3; visor.emissiveIntensity = b ? 2.6 : 1.6; };
+  return r;
+}
+function buildShade() {
+  const K = 0x1a1c2c;
+  const r = humanoid({ skin: 0x8a6a52, shirt: K, pants: K, shoes: 0x101018, sleeves: K, hands: 0x2a2c40, eyes: 0xb46aff, brows: null, nose: null });
+  const hood = r.mats.hood = std(0x12131e, { roughness: 0.8 }), scarf = r.mats.scarf = std(0x8a2aff, { roughness: 0.6 }), steel = std(0xc8ccd4, { metalness: 0.9, roughness: 0.25 });
+  box(r.head, 0.62, 0.2, 0.58, hood, 0, 0.5, 0.01); box(r.head, 0.62, 0.52, 0.18, hood, 0, 0.29, 0.22);
+  for (const sx of [-1, 1]) box(r.head, 0.07, 0.5, 0.46, hood, sx * 0.29, 0.28, 0.03);
+  box(r.head, 0.58, 0.24, 0.05, hood, 0, 0.13, -0.26);
+  box(r.head, 0.58, 0.05, 0.04, scarf, 0, 0.42, -0.27);
+  box(r.body, 0.5, 0.14, 0.5, scarf, 0, 0.8, 0);
+  const tails = [-1, 1].map(sx => { const g = grp(r.body, sx * 0.12, 0.8, 0.24); box(g, 0.13, 0.7, 0.03, scarf, 0, -0.35, 0.02); return g; });
+  box(r.body, 0.74, 0.1, 0.44, scarf, 0, 0.08, 0);
+  box(r.body, 0.1, 0.5, 0.02, std(0x2a2c40), 0.12, 0.5, -0.205).rotation.z = 0.5;
+  for (const sh of [r.shL, r.shR]) for (const y of [-0.42, -0.5, -0.58]) box(sh, 0.225, 0.04, 0.245, std(0x3a3c52), 0, y, 0);
+  for (const h of [r.hipL, r.hipR]) for (const y of [-0.5, -0.6]) box(h, 0.285, 0.04, 0.315, std(0x3a3c52), 0, y, 0);
+  for (const sx of [-1, 1]) { const b = box(r.body, 0.05, 0.95, 0.03, steel, 0, 0.5, 0.26); b.rotation.z = sx * 0.6; const hl = box(r.body, 0.07, 0.24, 0.05, scarf, sx * -0.3, 0.9, 0.26); hl.rotation.z = sx * 0.6; }
+  const blade = new THREE.Group();
+  blade.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.0), glowMat(2.2, 0.8, 3.4)));
+  blade.position.set(0, -0.7, -0.5); blade.visible = false; r.shR.add(blade);
+  r.boostFx = (b, t) => { blade.visible = b; blade.scale.set(1 + Math.sin(t * 40) * 0.2, 1 + Math.sin(t * 40) * 0.2, 1); tails.forEach((g, i) => g.rotation.x = -(0.5 + Math.sin(t * 9 + i * 1.7) * 0.25)); };
+  return r;
+}
+// ---------- MVP roster: refined block riders ----------
+function buildSpeed() {
+  const R = 0xc8102e, G = 0x0a6a3a, S = 0x6a4028;
+  const r = humanoid({ skin: S, shirt: R, pants: G, shoes: 0xf2f2f2, sleeves: S, eyes: 0x1a1008, eyeH: 0.1, brows: 0x0c0a08, lips: 0x5a3028 });
+  for (const sh of [r.shL, r.shR]) box(sh, 0.25, 0.26, 0.27, std(G), 0, -0.08, 0);
+  box(r.body, 0.2, 0.05, 0.02, std(G), 0, 0.74, -0.205);
+  box(r.body, 0.14, 0.2, 0.02, std(0xf2f2f2), 0, 0.42, -0.205); box(r.body, 0.2, 0.26, 0.01, std(0xf2f2f2), 0, 0.45, 0.206);
+  box(r.body, 0.1, 0.1, 0.02, std(0xffc83a), 0.2, 0.6, -0.205);
+  for (const h of [r.hipL, r.hipR]) { box(h, 0.275, 0.3, 0.305, r.mats.skin, 0, -0.45, 0); box(h, 0.285, 0.26, 0.31, std(0xf2f2f2), 0, -0.63, 0); }
+  box(r.head, 0.2, 0.07, 0.02, std(0xf4f4f4), 0, 0.12, -0.268);
+  const H = r.mats.hair = std(0x0c0a08, { roughness: 0.9 });
+  box(r.head, 0.58, 0.1, 0.54, H, 0, 0.59, 0.01);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const c = box(r.head, 0.08, rand(0.14, 0.24), 0.08, H, -0.22 + i * 0.11, 0.68, -0.18 + j * 0.13); c.rotation.set(rand(-0.3, 0.3), 0, rand(-0.3, 0.3)); }
+  const bolt = new THREE.Mesh(new THREE.OctahedronGeometry(0.09), glowMat(3.2, 2.6, 0.4)); bolt.position.set(0, 1.7, 0); r.body.add(bolt);
+  r.boostFx = (b, t) => { bolt.visible = b; bolt.rotation.y = t * 9; bolt.scale.setScalar(1 + Math.sin(t * 20) * 0.3); };
+  return r;
+}
+{
+  const B = { 'NOVA': buildNova, 'SHADE': buildShade, 'DONALD TRUMP': buildTrump, 'CLAVICULAR': buildClav, 'ANDREW TATE': buildTate, 'ISHOWSPEED': buildSpeed };
+  const keep = Object.keys(B).map(n => Object.assign(CHARS.find(c => c.name === n), { build: B[n], feat: 1, style: n === 'SHADE' ? 'ninja' : '' }));
+  CHARS.splice(0, CHARS.length, ...keep);
+}
+
+// tier gear that reads from the chase camera: cape, back emblem, energy wings, halo
+const GEAR = {
+  'NOVA': { cape: null, wing: [0.4, 2.6, 3.2] },
+  'SHADE': { cape: 0x14141e, hem: 0x9a3aff, wing: [2.2, 0.8, 3.4] },
+  'DONALD TRUMP': { cape: 0xb22234, hem: 0xf4f4f4, wing: [3.2, 2.4, 0.5] },
+  'CLAVICULAR': { cape: 0xe8f6ff, hem: 0x2ad6ff, wing: [0.6, 2.2, 3.2] },
+  'ANDREW TATE': { cape: 0x111114, hem: 0xc9a227, wing: [3.2, 2.4, 0.5] },
+  'ISHOWSPEED': { cape: 0x0a6a3a, hem: 0xc8102e, wing: [3.2, 2.4, 0.4] },
+};
+function addGear(r, name) {
+  const g = GEAR[name]; r.gear = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+  r.gear.forEach(x => { x.visible = false; r.body.add(x); });
+  if (g.pole) { const p = box(r.gear[0], 0.07, 1.25, 0.07, std(0xc8201c, { roughness: 0.4 }), 0, 0.45, 0.27); p.rotation.z = 0.6; box(r.gear[0], 0.09, 0.1, 0.09, std(0xffc83a, { metalness: 0.8, roughness: 0.3 }), 0.34, 0.95, 0.27).rotation.z = 0.6; }
+  if (g.cape) {
+    const c = r.cape = grp(r.gear[0], 0, 0.76, 0.215);
+    box(c, 0.74, 1.0, 0.035, std(g.cape, { roughness: 0.7 }), 0, -0.5, 0.02); box(c, 0.76, 0.16, 0.04, std(g.hem, { roughness: 0.6 }), 0, -0.95, 0.02);
+    box(c, 0.8, 0.09, 0.44, std(g.hem), 0, 0.03, -0.2);
+  }
+  const wm = new THREE.MeshBasicMaterial({ color: new THREE.Color(...g.wing), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  r.wings = [-1, 1].map(sd => {
+    const w = grp(r.gear[1], sd * 0.22, 0.6, 0.24);
+    for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.95 - i * 0.16), wm); f.position.set(sd * (0.16 + i * 0.2), 0.12 - i * 0.07, 0.02 + i * 0.03); f.rotation.z = -sd * (0.5 + i * 0.2); w.add(f); }
+    w.userData.sd = sd; return w;
+  });
+  const halo = r.halo = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 8, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(...g.wing) })); halo.rotation.x = Math.PI / 2; halo.position.set(0, 1.72, 0); r.gear[2].add(halo);
+  for (const sh of [-1, 1]) { const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(...g.wing) })); o.position.set(sh * 0.62, 1.0, 0.1); r.gear[2].add(o); (r.orbsG = r.orbsG || []).push(o); }
+}
+function animGear(R, t, F) {
+  if (R.cape) R.cape.rotation.x = -(0.12 + 0.3 * F + Math.sin(t * 11) * 0.12 * (0.4 + F));
+  if (R.wings) for (const w of R.wings) { w.rotation.y = w.userData.sd * (0.25 + Math.sin(t * 7) * 0.3); }
+  if (R.halo) { R.halo.rotation.z = t * 2; R.orbsG.forEach((o, i) => { o.rotation.y = t * 4; o.position.y = 1.0 + Math.sin(t * 5 + i * 3) * 0.12; }); }
+}
+voiceOn = false;
+let flyK = 0;
+function animRig(t, k, b, air, menu) {
+  flyK = lerp(flyK, menu ? 0 : 1, 0.08);
+  const F = flyK, kick = Math.sin(t * (5 + k * 6)) * 0.22, R = rig;
+  R.root.rotation.x = -(b ? 1.2 : 1.0) * F; R.root.position.set(0, 0, 1.0 * F);
+  R.body.rotation.x = 0; R.head.rotation.x = 0.85 * F;
+  R.hipL.rotation.x = kick * F + (1 - F) * 0.12; R.hipR.rotation.x = -kick * F - (1 - F) * 0.08;
+  const sway = Math.sin(t * 2.2) * 0.08;
+  if (def.style === 'ninja') { R.shL.rotation.set(-0.5 * F, 0, -0.3 - sway); R.shR.rotation.set(b ? 2.9 * F : -0.5 * F, 0, b ? 0 : 0.3 + sway); }
+  else if (def.name === 'NOVA') { R.shL.rotation.set(-0.45 * F, 0, -0.55 * F - sway); R.shR.rotation.set((b ? 2.95 : -0.45) * F, 0, b ? 0 : 0.55 * F + sway); }
+  else if (def.name === 'DONALD TRUMP') { R.shL.rotation.set(2.9 * F, 0, -0.45 * F - sway); R.shR.rotation.set(2.9 * F, 0, 0.45 * F + sway); }
+  else if (def.name === 'ISHOWSPEED') { R.shL.rotation.set(-0.35 * F, 0, -1.2 * F - sway); R.shR.rotation.set(-0.35 * F, 0, 1.2 * F + sway); }
+  else { R.shL.rotation.set(2.95 * F, 0, -0.12 - sway); R.shR.rotation.set(2.95 * F, 0, 0.12 + sway); }
+  if (R.tie) R.tie.rotation.x = 0.2 + Math.sin(t * 14) * 0.25 * F;
+  animGear(R, t, F);
+  R.boostFx?.(b, t);
+}
+const dimC = c => { const m = Math.max(c.r, c.g, c.b); if (m > 0.62) c.multiplyScalar(0.62 / m); return c; };
+function dimRig(r) { r.root.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) { dimC(o.material.color); o.material.envMapIntensity = 0.25; } }); }
+function blockTier(n) {
+  const r = rig; r.tier = n; r.orig = r.orig || {};
   for (const k in r.orig) { const m = r.mats[k]; m.color.copy(r.orig[k].c); m.emissive.copy(r.orig[k].e); }
   if (r.hairBase0) r.hairBase.copy(r.hairBase0);
   for (const a of Object.values(r.acc || {})) a.visible = false;
-  curAura.copy(def.aura);
+  if (!r.gear) addGear(r, def.name);
+  r.gear.forEach((x, i) => x.visible = i < n);
+  dimRig(r);
   for (let i = 0; i < n; i++) {
     const t = def.tiers[i];
     for (const [key, list] of [['c', t.c], ['e', t.e]]) for (const [k, v] of Object.entries(list || {})) {
@@ -973,74 +1613,29 @@ function setTier(n) {
       (key === 'c' ? m.color : m.emissive).set(v);
     }
     for (const a of t.acc || []) if (r.acc?.[a]) r.acc[a].visible = true;
-    if (t.aura) curAura.setRGB(...t.aura);
   }
-  shield.material.color.copy(curAura); boostLight.color.copy(curAura).multiplyScalar(1 / 3.2);
+  dimRig(r); if (r.hairBase) dimC(r.hairBase);
 }
-
-
-// ---------- voice ----------
-let voiceOn = true, lastSay = -99, quoteTimer = 0;
-function say(list) {
-  if (!list || !list.length) return;
-  const line = list[Math.floor(Math.random() * list.length)];
-  const q = $('quote'); q.textContent = '\u201C' + line + '\u201D'; q.classList.add('on');
-  clearTimeout(quoteTimer); quoteTimer = setTimeout(() => q.classList.remove('on'), 2200);
-  lastSay = performance.now();
-  if (!voiceOn || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(line), V = def.voice;
-  u.pitch = V.pitch; u.rate = V.rate;
-  const en = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-  const pick = (V.prefer && en.find(v => V.prefer.test(v.name))) || en.find(v => /google us/i.test(v.name)) || en[0];
-  if (pick) u.voice = pick;
-  speechSynthesis.speak(u);
-}
-
-let charIdx = clamp(+(localStorage.getItem('neonDriftChar') || 0), 0, CHARS.length - 1), def, rig, model;
-const models = [];
+let charIdx = 0, def, rig, model;
+{ const saved = localStorage.getItem('neonDriftRider'), k = CHARS.findIndex(c => c.name === saved); charIdx = k < 0 ? 0 : k; }
+const models = {};
 function setChar(i, speak) {
-  charIdx = (i + CHARS.length) % CHARS.length; localStorage.setItem('neonDriftChar', charIdx);
-  def = CHARS[charIdx];
+  charIdx = (i + CHARS.length) % CHARS.length; def = CHARS[charIdx]; localStorage.setItem('neonDriftRider', def.name);
   if (model) ship.remove(model);
-  if (!models[charIdx]) {
-    const r = def.build(), m = new THREE.Group(); m.add(r.root);
-    if (def.mode === 'fly') r.root.position.y = -1.1;
-    if (def.mode !== 'ship') m.scale.setScalar(1.2);
-    m.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    models[charIdx] = { r, m };
+  if (!models[def.name]) {
+    const m = new THREE.Group(); let r;
+    if (def.ship) { r = buildShip(); m.add(r.root); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+    else { r = def.build(); m.add(r.root); m.scale.setScalar(1.2); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
+    models[def.name] = { r, m };
   }
-  ({ r: rig, m: model } = models[charIdx]);
+  ({ r: rig, m: model } = models[def.name]);
   ship.add(model);
-  shield.position.y = def.mode === 'run' ? 1.1 : 0;
-  shield.material.color.copy(def.aura);
-  boostLight.color.copy(def.aura).multiplyScalar(1 / 3.2);
-  $('charName').textContent = def.name; $('charTag').innerHTML = def.tag + '<br><small>BOSS: ' + def.world.boss.name + ' &middot; OUTFITS: ' + def.tiers.map(t => t.label).join(' → ') + '</small>';
-  document.querySelectorAll('.card').forEach((c, j) => c.classList.toggle('on', j === charIdx));
+  shield.position.y = def.ship ? 0 : 1.1;
+  $('charName').textContent = def.name;
+  $('charTag').innerHTML = def.tag + '<br><small>CHASED BY ' + def.world.boss.name + ' &middot; OUTFITS: ' + def.tiers.map(t => t.label).join(' \u2192 ') + '</small>';
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.n === def.name));
   applyWorld(def.world); STEP = 60 / def.song.bpm / 4; stepIdx = 0; setTier(0);
   if (speak) say(def.lines.pick);
-}
-function animRig(t, k, b) {
-  if (def.mode === 'run') {
-    const f = 9 + k * 8, sn = Math.sin(t * f);
-    rig.hipL.rotation.x = sn * 0.9; rig.hipR.rotation.x = -sn * 0.9;
-    if (def.style === 'ninja') {
-      rig.body.rotation.x = -0.55;
-      rig.shL.rotation.set(-1.35, 0, -0.25);
-      rig.shR.rotation.set(b ? 1.4 : -1.35, 0, b ? 0 : 0.25);
-    } else {
-      rig.body.rotation.x = -0.15 - (b ? 0.25 : 0);
-      rig.shL.rotation.x = -sn; rig.shR.rotation.x = sn;
-    }
-    if (rig.tie) rig.tie.rotation.x = 0.4 + Math.sin(t * f * 2) * 0.3;
-    rig.root.position.y = Math.abs(Math.cos(t * f)) * 0.12;
-  } else if (def.mode === 'fly') {
-    model.rotation.x = -1.15 + Math.sin(t * 2) * 0.05;
-    rig.hipL.rotation.x = 0.3 + Math.sin(t * 6) * 0.08; rig.hipR.rotation.x = -0.05 + Math.sin(t * 6 + 1) * 0.08;
-    rig.shR.rotation.set(2.9, 0, 0.1); rig.shL.rotation.set(-0.25, 0, -0.2);
-    rig.head.rotation.x = 0.7;
-  }
-  rig.boostFx?.(b, t);
 }
 
 // ---------- particles ----------
@@ -1054,7 +1649,7 @@ pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
 const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.22, map: dot, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.32, map: dot, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
 particles.frustumCulled = false; scene.add(particles);
 let pIdx = 0;
 function emit(x, y, z, vx, vy, vz, c, life) {
@@ -1086,8 +1681,7 @@ function updateParticles(dt, worldDz) {
 }
 
 // ---------- world objects ----------
-const LANES = [-6, -3, 0, 3, 6];
-const BLOCK_COLORS = [new THREE.Color(3.0, 0.3, 2.2), new THREE.Color(3.2, 1.3, 0.2), new THREE.Color(0.4, 2.4, 3.0), new THREE.Color(2.0, 0.4, 3.2)];
+const LANES = [-3, 0, 3];
 const blockGeo = new THREE.BoxGeometry(2.4, 2.4, 2.4);
 const blockEdges = new THREE.EdgesGeometry(blockGeo);
 const orbGeo = new THREE.IcosahedronGeometry(0.5, 0);
@@ -1095,45 +1689,54 @@ const orbShell = new THREE.IcosahedronGeometry(0.85, 0);
 const orbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.6, 0.4) });
 const orbShellMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 1.2, 0.2), wireframe: true, transparent: true, opacity: 0.7 });
 const ORB_COLOR = new THREE.Color(3, 2.4, 0.4);
-
-const blocks = [], orbs = [], blockPool = [], orbPool = [];
-function getBlock() {
-  let b = blockPool.pop();
+const blocks = [], orbs = [], orbPool = [];
+let blockPool = {};
+function resetPools() { blockPool = {}; orbPool.length = 0; }
+function spawnBlock(lane, z, kind) {
+  const list = WORLD.objs, k = kind ?? Math.floor(Math.random() * list.length);
+  let b = (blockPool[k] || (blockPool[k] = [])).pop();
   if (!b) {
-    b = WORLD.block(blockColors[Math.floor(Math.random() * blockColors.length)]);
+    b = list[k](blockColors[Math.floor(Math.random() * blockColors.length)]); b.userData.kind = k;
     b.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
   }
+  b.position.set(LANES[lane], 0, z); b.userData.passed = false;
   scene.add(b); blocks.push(b); return b;
 }
-function spawnBlock(x, z, moving, tall) {
-  const b = getBlock();
-  const h = tall && !WORLD.rigid ? rand(1.6, 2.6) : 1;
-  b.scale.set(1, h, 1); b.position.set(x, 1.2 * h, z); b.rotation.set(0, 0, 0);
-  Object.assign(b.userData, { baseX: x, moving, amp: rand(2, 3.5), freq: rand(1.2, 2.2), phase: Math.random() * 6.28, passed: false, spin: !WORLD.rigid && !WORLD.noSpin && Math.random() < 0.3 ? rand(-1.5, 1.5) : 0 });
-}
-function spawnOrb(x, z) {
+function spawnOrb(x, z, y = 2.5) {
   let o = orbPool.pop();
   if (!o) o = WORLD.orb();
-  o.position.set(x, 1.2, z); o.userData.t = Math.random() * 6;
+  o.position.set(x, y, z); o.userData.t = Math.random() * 6; o.userData.y = y;
   scene.add(o); orbs.push(o);
 }
-function removeAt(arr, pool, i) { const o = arr[i]; scene.remove(o); pool.push(o); arr[i] = arr[arr.length - 1]; arr.pop(); }
-function clearWorld() { while (blocks.length) removeAt(blocks, blockPool, 0); while (orbs.length) removeAt(orbs, orbPool, 0); }
+function removeBlock(i) { const o = blocks[i]; scene.remove(o); blockPool[o.userData.kind].push(o); blocks[i] = blocks[blocks.length - 1]; blocks.pop(); }
+function removeOrb(i) { const o = orbs[i]; scene.remove(o); orbPool.push(o); orbs[i] = orbs[orbs.length - 1]; orbs.pop(); }
+function clearWorld() { while (blocks.length) removeBlock(0); while (orbs.length) removeOrb(0); }
 
-const SPAWN_Z = -240;
+const SPAWN_Z = -150;
+let lowKinds = [], tallKinds = [], kindsFor = null;
+function sortKinds() {
+  if (kindsFor === WORLD) return; kindsFor = WORLD; lowKinds = []; tallKinds = [];
+  WORLD.objs.forEach((f, k) => { const b = f(blockColors[0]); b.userData.kind = k; b.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; }); (b.userData.low ? lowKinds : tallKinds).push(k); (blockPool[k] || (blockPool[k] = [])).push(b); });
+}
+const pickOf = a => a[Math.floor(Math.random() * a.length)];
 function spawnRow() {
-  const diff = clamp(elapsed / 100, 0, 1);
-  const r = Math.random();
-  if (r < 0.14) {
-    let lane = Math.floor(Math.random() * 5);
-    for (let i = 0; i < 6; i++) { spawnOrb(LANES[lane], SPAWN_Z - i * 4.5); if (Math.random() < 0.3) lane = clamp(lane + (Math.random() < 0.5 ? -1 : 1), 0, 4); }
+  sortKinds();
+  const diff = clamp(elapsed / 80, 0, 1), r = Math.random();
+  if (r < 0.2) { const lane = Math.floor(Math.random() * 3); for (let i = 0; i < 5; i++) spawnOrb(LANES[lane], SPAWN_Z - i * 4.5); return; }
+  const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
+  if (false) {
+    // jump row: low objects across every lane, reward above one of them
+    for (const l of lanes) spawnBlock(l, SPAWN_Z, pickOf(lowKinds));
+    spawnOrb(LANES[lanes[0]], SPAWN_Z, 2.9);
     return;
   }
-  const lanes = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
-  const count = clamp(1 + Math.floor(Math.random() * (1.5 + diff * 3)), 1, 4);
-  const moving = count <= 2 && diff > 0.25 && Math.random() < 0.25 + diff * 0.35;
-  for (let i = 0; i < count; i++) spawnBlock(LANES[lanes[i]], SPAWN_Z, moving, Math.random() < 0.25 + diff * 0.3);
-  if (Math.random() < 0.65) spawnOrb(LANES[lanes[count]], SPAWN_Z);
+  const count = Math.random() < 0.35 + diff * 0.4 ? 2 : 1;
+  for (let i = 0; i < count; i++) {
+    const low = lowKinds.length && (!tallKinds.length || Math.random() < 0.4);
+    const b = spawnBlock(lanes[i], SPAWN_Z, pickOf(low ? lowKinds : tallKinds));
+    
+  }
+  if (Math.random() < 0.7) for (let i = 0; i < 3; i++) spawnOrb(LANES[lanes[2]], SPAWN_Z - i * 4.5);
 }
 
 // ---------- audio ----------
@@ -1165,6 +1768,7 @@ const sfx = {
   orb: c => actx && (tone(660 * Math.pow(1.06, Math.min(c, 24)), 0.12, 'triangle', 0.18, 1320 * Math.pow(1.06, Math.min(c, 24))), tone(1980, 0.08, 'sine', 0.06)),
   hit: () => actx && (noise(0.6, 0.6, 900), tone(160, 0.5, 'sawtooth', 0.3, 30)),
   smash: () => actx && (noise(0.3, 0.4, 2500, 'bandpass'), tone(300, 0.2, 'square', 0.12, 80)),
+  jump: () => actx && tone(300, 0.18, 'sine', 0.14, 700),
   near: () => actx && tone(1400, 0.1, 'square', 0.07, 2100),
   boost: () => actx && (tone(120, 0.5, 'sawtooth', 0.12, 600), noise(0.5, 0.15, 3000, 'highpass')),
   over: () => actx && (tone(440, 1.2, 'sawtooth', 0.2, 55), noise(1.4, 0.5, 600)),
@@ -1188,6 +1792,8 @@ function lead(L, f, k, t) {
   else if (L === 'bell') { tone(f * 2, 0.6, 'sine', 0.1 * k, null, B, t); tone(f * 5.52, 0.25, 'sine', 0.025 * k, null, B, t); }
   else if (L === 'pluck') { tone(f, 0.16, 'sawtooth', 0.08 * k, null, B, t); tone(f * 2, 0.1, 'square', 0.03 * k, null, B, t); }
   else if (L === 'brass') { tone(f, d, 'sawtooth', 0.06 * k, null, B, t); tone(f * 1.006, d, 'sawtooth', 0.05 * k, null, B, t); }
+  else if (L === 'supersaw') { for (const dt of [0.992, 1, 1.008]) tone(f * dt, d * 1.2, 'sawtooth', 0.04 * k, null, B, t); }
+  else if (L === 'choir') { for (const m of [0.5, 1, 1.5]) tone(f * m, STEP * 7, 'triangle', 0.06 * k, null, B, t); }
   else tone(f, d, L, 0.07 * k, null, B, t);
 }
 function playStep(i, t) {
@@ -1224,13 +1830,18 @@ function playStep(i, t) {
     if (s === 4 || s === 12) { noise(0.16, 0.45, 1500, 'bandpass', B, t); noise(0.12, 0.25, 2600, 'bandpass', B, t + 0.01); }
     if (s % 4 === 2) noise(0.12, 0.2, 7000, 'highpass', B, t);
     if (intense && bar === 3 && s >= 8) noise(0.06, 0.12 + (s - 8) * 0.03, 2000, 'bandpass', B, t);
+  } else if (D === 'trap') {
+    if (s === 0 || s === 6 || s === 11) tone(150, 0.2, 'sine', 0.9, 40, B, t);
+    if (s === 4 || s === 12) { noise(0.14, 0.45, 1800, 'bandpass', B, t); noise(0.1, 0.25, 3000, 'bandpass', B, t + 0.01); }
+    noise(0.03, s % 2 ? 0.07 : 0.14, 9000, 'highpass', B, t);
+    if (bar % 2 && s >= 12) for (let k = 1; k < 3; k++) noise(0.02, 0.1, 9000, 'highpass', B, t + STEP * k / 3);
   } else if (D === 'phonk') {
     noise(0.03, s % 4 === 2 ? 0.16 : 0.06, 9000, 'highpass', B, t);
     if (s === 8) { noise(0.15, 0.5, 1500, 'bandpass', B, t); noise(0.12, 0.3, 2500, 'bandpass', B, t + 0.012); }
   }
   // bass
   if (D === 'synth') bassNote(s % 2 ? root * 2 : root, STEP, 'sawtooth', 0.28, t, intense ? 900 : 500);
-  else if (D === 'phonk') { if (s === 0 || s === 6 || s === 10) { tone(root * 2, 0.6, 'sine', 0.8, root * 1.5, B, t); tone(180, 0.04, 'sine', 0.5, 60, B, t); } }
+  else if (D === 'phonk' || D === 'trap') { if (s === 0 || s === 6 || s === 10) { tone(root * 2, 0.6, 'sine', 0.8, root * 1.5, B, t); tone(180, 0.04, 'sine', 0.5, 60, B, t); } }
   else if (D === 'boombap') { if (s === 0 || s === 7 || s === 10) bassNote(root * 2, STEP * 2.5, 'triangle', 0.45, t); }
   else if (D === 'edm') { if (s % 4 === 2) bassNote(root * 2, STEP * 1.5, 'sawtooth', 0.3, t, 1400); }
   else if (D === 'taiko') { if (s % 8 === 0) bassNote(root * 2, STEP * 7, 'triangle', 0.35, t); }
@@ -1243,23 +1854,241 @@ function playStep(i, t) {
   if (S.mel && s % 2 === 0) { const n = S.mel[Math.floor(i / 2) % S.mel.length]; if (n != null) lead(S.lead, S.root * 8 * Math.pow(2, n / 12), intense ? 1 : 0.6, t); }
 }
 
+// ---------- extra visual fx ----------
+const FX = (() => {
+  const add = o => ({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...o });
+  // speed lines along the sides and overhead (never in the lanes)
+  const lineGeo = new THREE.BoxGeometry(0.05, 0.05, 1), lines = [];
+  const lineMat = new THREE.MeshBasicMaterial(add({ color: 0xffffff, opacity: 0 }));
+  const place = l => { const side = Math.random() < 0.5 ? -1 : 1, top = Math.random() < 0.25; l.position.set(top ? rand(-6, 6) : side * rand(5.5, 16), top ? rand(6, 11) : rand(0.3, 7), rand(-160, -40)); l.scale.z = rand(4, 12); };
+  for (let i = 0; i < 70; i++) { const l = new THREE.Mesh(lineGeo, lineMat); place(l); l.position.z = rand(-160, 10); scene.add(l); lines.push(l); }
+  // shockwave rings
+  const ringGeo = new THREE.RingGeometry(0.82, 1, 40), rings = [];
+  for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial(add({ side: THREE.DoubleSide, opacity: 0 }))); m.visible = false; scene.add(m); rings.push({ m, t: 1, life: 1, grow: 1 }); }
+  let ri = 0;
+  function ring(x, y, z, col, grow = 9, life = 0.45, flat = true) {
+    const r = rings[ri = (ri + 1) % rings.length]; r.t = 0; r.life = life; r.grow = grow; r.m.visible = true;
+    r.m.position.set(x, y, z); r.m.rotation.set(flat ? -Math.PI / 2 : 0, 0, 0); r.m.material.color.copy(norm(col)); r.m.scale.setScalar(0.3);
+  }
+  // debris chunks
+  const debGeo = new THREE.BoxGeometry(0.34, 0.34, 0.34), debris = [];
+  for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(debGeo, new THREE.MeshBasicMaterial({ color: 0xffffff })); m.visible = false; scene.add(m); debris.push({ m, v: new THREE.Vector3(), t: 9 }); }
+  let di = 0;
+  function smash(x, y, z, col, n = 9) {
+    for (let k = 0; k < n; k++) {
+      const d = debris[di = (di + 1) % debris.length]; d.t = 0; d.m.visible = true; d.m.position.set(x + rand(-0.6, 0.6), y + rand(-0.6, 0.8), z);
+      d.m.material.color.copy(col).multiplyScalar(rand(0.25, 0.6)); d.m.scale.setScalar(rand(0.5, 1.4));
+      const side = d.m.position.x >= x ? 1 : -1; d.v.set(side * rand(5, 16), rand(4, 13), rand(-14, -2));
+    }
+    ring(x, y, z, col, 11, 0.4, false);
+  }
+  // power aura: ground disc + rising pillar + twin streaks
+  const discTex = canvasTex(128, 128, (c, w) => { const g = c.createRadialGradient(64, 64, 8, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.5, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
+  const disc = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial(add({ map: discTex, opacity: 0 }))); disc.rotation.x = -Math.PI / 2; scene.add(disc);
+  const pillarTex = canvasTex(8, 128, (c, w, h) => { const g = c.createLinearGradient(0, h, 0, 0); g.addColorStop(0, 'rgba(255,255,255,0.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 4.5, 20, 1, true), new THREE.MeshBasicMaterial(add({ map: pillarTex, opacity: 0, side: THREE.DoubleSide }))); scene.add(pillar);
+  const streakTex = canvasTex(8, 128, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+  const streaks = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 9), new THREE.MeshBasicMaterial(add({ map: streakTex, opacity: 0, side: THREE.DoubleSide }))); m.rotation.x = -Math.PI / 2; m.userData.s = s; scene.add(m); return m; });
+  // screen tint
+  const tint = document.createElement('div'); tint.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;z-index:1'; document.body.appendChild(tint);
+  let hurtT = 0;
+  function hurt() { hurtT = 0.5; }
+  const css = c => 'rgba(' + [c.r, c.g, c.b].map(v => Math.min(255, v / Math.max(c.r, c.g, c.b, 1) * 255) | 0).join(',');
+  function update(dt, dz, ws, boosting, playing) {
+    const k = playing ? clamp((ws - 30) / 70, 0, 1) : 0, X = ship.position.x, Y = ship.position.y;
+    lineMat.opacity = lerp(lineMat.opacity, playing ? 0.1 + k * 0.3 + (boosting ? 0.25 : 0) : 0, 0.08);
+    lineMat.color.lerp(boosting ? tmpC.copy(norm(curAura)) : tmpC.setRGB(1, 1, 1), 0.1);
+    for (const l of lines) { l.position.z += dz * 2.2; if (l.position.z > 12) place(l); }
+    for (const r of rings) if (r.m.visible) { r.t += dt; const u = r.t / r.life; if (u >= 1) { r.m.visible = false; continue; } r.m.scale.setScalar(0.3 + r.grow * (1 - (1 - u) * (1 - u))); r.m.material.opacity = (1 - u) * 0.7; r.m.position.z += dz * 0.5; }
+    for (const d of debris) if (d.m.visible) { d.t += dt; if (d.t > 1.1) { d.m.visible = false; continue; } d.v.y -= 30 * dt; d.m.position.addScaledVector(d.v, dt); d.m.position.z += dz * 0.4; d.m.rotation.x += dt * 9; d.m.rotation.z += dt * 7; if (d.m.position.y < 0.15) { d.m.position.y = 0.15; d.v.y *= -0.4; } }
+    const a = boosting && playing ? 1 : 0;
+    disc.material.opacity = lerp(disc.material.opacity, a * 0.45 + (playing && tier ? 0.12 : 0), 0.15); disc.material.color.copy(norm(curAura)); disc.position.set(X, 0.06, 0); disc.rotation.z += dt * 2; disc.scale.setScalar(1 + Math.sin(t * 12) * 0.08);
+    pillar.material.opacity = lerp(pillar.material.opacity, a * 0.16, 0.15); pillar.material.color.copy(norm(curAura)); pillar.position.set(X, Y + 2.2, 0); pillar.rotation.y += dt * 5; pillar.scale.x = pillar.scale.z = 1 + Math.sin(t * 16) * 0.06;
+    for (const s of streaks) { s.material.opacity = lerp(s.material.opacity, a * 0.5 + (playing ? k * 0.2 : 0), 0.15); s.material.color.copy(norm(boosting ? curAura : def.trail)); s.position.set(X + s.userData.s * 0.45, 0.07, 4.9); }
+    hurtT -= dt;
+    if (hurtT > 0) { tint.style.background = 'radial-gradient(ellipse at center,transparent 35%,rgba(255,20,40,.75) 100%)'; tint.style.opacity = 1; }
+    else if (a) { tint.style.background = 'radial-gradient(ellipse at center,transparent 55%,' + css(curAura) + ',.3) 100%)'; tint.style.opacity = 1; }
+    else tint.style.opacity = 0;
+  }
+  const tmpC = new THREE.Color(), nC = new THREE.Color();
+  const norm = c => nC.copy(c).multiplyScalar(1 / Math.max(c.r, c.g, c.b, 1));
+  return { ring, smash, hurt, update };
+})();
+// ---------- special moves ----------
+const SPECIALS = {
+  'NOVA': { name: 'STAR CANNON', kind: 'beam', dur: 2.2, say: 'Star cannon, full power!' },
+  'SHADE': { name: 'MIRROR CLONES', kind: 'clones', dur: 7, say: 'Mirror clones, with me!' },
+  'DONALD TRUMP': { name: 'BUILD THE WALL', kind: 'wall', dur: 9, say: 'We are building the wall!' },
+  'CLAVICULAR': { name: 'FRAME MOG', kind: 'nuke', dur: 3, say: 'Everybody gets mogged.' },
+  'ANDREW TATE': { name: 'BUGATTI', kind: 'ram', dur: 6, say: 'What color is your Bugatti?' },
+  'ISHOWSPEED': { name: 'SONIC BARK', kind: 'nuke', dur: 3, say: 'WOOF WOOF WOOF!' },
+};
+let spec = 0, specT = 0, specDef = null, specObj = null, specTick = 0;
+const specGroup = new THREE.Group(); scene.add(specGroup);
+function clearSpecial() { specT = 0; while (specGroup.children.length) specGroup.remove(specGroup.children[0]); specObj = null; }
+function addSpec(n) { if (specT <= 0 && state === 'play') { const was = spec < 1; spec = Math.min(1, spec + n); if (was && spec >= 1) popup('SPECIAL READY!', tmpV2.set(ship.position.x, 3.6, 0), 'neon-c'); } }
+function smashAt(i, col) { const b = blocks[i]; burst(b.position.x, 1.4, b.position.z, col, 40, 16, 0.6); FX.smash(b.position.x, 1.4, b.position.z, col, 8); removeBlock(i); score += 100; }
+function useSpecial() {
+  if (state !== 'play' || spec < 1 || specT > 0) return;
+  const S = specDef = SPECIALS[def.name]; if (!S) return;
+  spec = 0; specT = S.dur; specTick = 0; clearSpecial(); specT = S.dur;
+  const X = ship.position.x, col = curAura, nc = new THREE.Color().copy(col).multiplyScalar(1 / Math.max(col.r, col.g, col.b, 1));
+  popup(S.name + '!', tmpV2.set(X, 3.4, 0), 'neon-y big'); say([S.say], true); flash2(); sfx.boost(); shake = Math.max(shake, 0.8); timeScale = 0.3;
+  FX.ring(X, 0.1, 0, col, 22, 0.8); FX.ring(X, 2.4, 0, col, 12, 0.6, false);
+  const add = o => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...o });
+  if (S.kind === 'beam') {
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 130, 16, 1, true), add({ color: 0xffffff, opacity: 0.6 })); core.rotation.x = Math.PI / 2; core.position.z = -68;
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 130, 16, 1, true), add({ color: 0x3ac8ff, opacity: 0.3, side: THREE.DoubleSide })); glow.rotation.x = Math.PI / 2; glow.position.z = -68;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), add({ color: 0x9ae6ff, opacity: 0.55 })); ball.position.z = -3.2;
+    g.add(core, glow, ball); specGroup.add(g); specObj = g;
+  } else if (S.kind === 'clones') {
+    specObj = [];
+    for (let k = 0; k < 2; k++) { const c = def.build(); c.root.scale.setScalar(1.2); c.root.rotation.x = -1.0; c.root.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.75; o.material.emissive.set(0x2a6aff); o.material.emissiveIntensity = 0.5; } }); specGroup.add(c.root); specObj.push(c.root); burst(X, 2.4, 0, new THREE.Color(3, 3, 3), 40, 8, 0.5); }
+  } else if (S.kind === 'wall') {
+    const g = new THREE.Group(), m = std(0xb8862a, { metalness: 0.7, roughness: 0.35, emissive: 0x6a4a10 });
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) box(g, 1.3, 0.62, 0.5, m, -5.6 + c * 1.4 + (r % 2) * 0.7 - 0.35, 0.33 + r * 0.66, 0);
+    g.position.set(0, -4, 3.2); specGroup.add(g); specObj = g; bossC = 0; lives = Math.min(3, lives + 1); setLives(); popup('+1 LIFE', tmpV2.set(X, 2.6, 0), 'neon-p');
+  } else if (S.kind === 'ram') {
+    const g = new THREE.Group(), blue = std(0x1d4fd6, { metalness: 0.8, roughness: 0.25 }), dk = std(0x0c0c10);
+    box(g, 1.7, 0.42, 3.6, blue, 0, 0.42, 0); box(g, 1.4, 0.36, 1.5, dk, 0, 0.78, 0.2); box(g, 1.75, 0.1, 0.5, dk, 0, 0.66, 1.75);
+    for (const [x, z] of [[-0.85, -1.1], [0.85, -1.1], [-0.85, 1.1], [0.85, 1.1]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 14), dk); w.rotation.z = Math.PI / 2; w.position.set(x, 0.36, z); g.add(w); }
+    for (const x of [-0.6, 0.6]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), glowMat(3, 3, 2.4)); l.position.set(x, 0.5, -1.82); g.add(l); const tl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.05), glowMat(3, 0.2, 0.2)); tl.position.set(x, 0.55, 1.82); g.add(tl); }
+    specGroup.add(g); specObj = g;
+  } else if (S.kind === 'nuke') {
+    for (let i = blocks.length - 1; i >= 0; i--) if (blocks[i].position.z > -110) smashAt(i, col);
+    for (let k = 0; k < 3; k++) setTimeout(() => { FX.ring(ship.position.x, 2.4, -1, curAura, 30 + k * 14, 0.9, false); FX.ring(ship.position.x, 0.1, 0, curAura, 30 + k * 10, 0.9); }, k * 160);
+    bossC = Math.max(0, bossC - 0.4); if (BF.on) bossFightHit();
+  }
+  if (S.kind !== 'nuke' && BF.on && S.kind !== 'clones') bossFightHit();
+}
+function updateSpecial(dt, dz) {
+  if (state !== 'play') { if (specObj || specT > 0) clearSpecial(); return; }
+  if (specT <= 0) return;
+  specT -= dt; const S = specDef, X = ship.position.x, Y = ship.position.y;
+  if (S.kind === 'beam') {
+    specObj.position.set(X, Y + 1.0, 0); specObj.scale.x = specObj.scale.y = (1 + Math.sin(t * 40) * 0.12) * Math.min(1, specT * 3);
+    for (let i = blocks.length - 1; i >= 0; i--) { const b = blocks[i]; if (Math.abs(b.position.x - X) < 1.6 && b.position.z < 1) smashAt(i, tmpCol.setRGB(0.6, 2.4, 3.4)); }
+    shake = Math.max(shake, 0.25); invuln = Math.max(invuln, 0.3);
+  } else if (S.kind === 'clones') {
+    const others = LANES.filter((_, i) => i !== lane);
+    specObj.forEach((c, k) => { c.position.x = lerp(c.position.x, others[k], 0.2); c.position.y = Y + Math.sin(t * 3 + k) * 0.1; c.position.z = 1.2; });
+    for (let i = blocks.length - 1; i >= 0; i--) { const b = blocks[i]; if (Math.abs(b.position.z) < 1.4 && Math.abs(b.position.x - X) > 1.5) smashAt(i, curAura); }
+    for (const o of orbs) if (Math.abs(o.position.z) < 3) o.position.x = lerp(o.position.x, X, 0.3);
+  } else if (S.kind === 'wall') {
+    specObj.position.y = lerp(specObj.position.y, specT < 0.6 ? -4 : 0, 0.15); specObj.position.x = X * 0.5; bossC = 0;
+  } else if (S.kind === 'ram') {
+    specObj.position.set(X, Math.max(0, Y - 1.75), 0.4); specObj.rotation.z = ship.rotation.z * 0.5; invuln = Math.max(invuln, 0.4);
+    for (let i = blocks.length - 1; i >= 0; i--) { const b = blocks[i]; if (Math.abs(b.position.x - X) < 1.5 && Math.abs(b.position.z + 1.5) < 2.2) { smashAt(i, tmpCol.setRGB(0.5, 1.2, 3.4)); shake = Math.max(shake, 0.3); } }
+    emit(X + rand(-0.6, 0.6), 0.3, 2.3, rand(-1, 1), rand(0.2, 1), rand(4, 9), tmpCol.setRGB(0.5, 1.2, 3.4), 0.4);
+  }
+  if (specT <= 0) { clearSpecial(); invuln = Math.max(invuln, 0.6); }
+}
+const tmpCol = new THREE.Color();
+
+// ---------- boss fight ----------
+const BF = { on: false, next: 32, hp: 3, lane: 1, t: 0, shotT: 0, moveT: 0, hitCd: 0, shots: [], warn: null, x: 0 };
+const shotGeo = new THREE.IcosahedronGeometry(0.75, 1), shotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 0.5, 0.3) });
+const warnMat = new THREE.MeshBasicMaterial({ color: 0xff2030, transparent: true, opacity: 0, depthWrite: false, fog: false });
+const warnStrip = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 60), warnMat); warnStrip.rotation.x = -Math.PI / 2; warnStrip.position.set(0, 0.05, -30); scene.add(warnStrip);
+function bossFightReset() { BF.on = false; BF.next = 32; for (const s of BF.shots) scene.remove(s); BF.shots.length = 0; warnMat.opacity = 0; $('bossWrap').classList.remove('fight'); $('bossName').textContent = WORLD.boss.name; }
+function bossFightStart() {
+  BF.on = true; BF.hp = 3; BF.t = 0; BF.shotT = 2.2; BF.moveT = 3; BF.hitCd = 1; BF.lane = lane; BF.x = bossObj.position.x;
+  while (blocks.length) removeBlock(0);
+  popup(WORLD.boss.name + ' ATTACKS!', tmpV2.set(ship.position.x, 3.6, 0), 'neon-p big'); say(['BOOST into ' + WORLD.boss.name + ' 3 times!'], true); sfx.over?.(); shake = Math.max(shake, 0.7); flash();
+  $('bossWrap').classList.add('fight');
+}
+function bossFightHit() {
+  if (!BF.on || BF.hitCd > 0) return;
+  BF.hp--; BF.hitCd = 1.1; score += 500; shake = Math.max(shake, 0.9); timeScale = 0.3; sfx.smash(); flash2();
+  const p = bossObj.position; burst(p.x, p.y, p.z, tmpCol.setRGB(3.4, 1.2, 0.3), 120, 22, 0.9); FX.smash(p.x, p.y, p.z, tmpCol, 14); FX.ring(p.x, p.y, p.z, tmpCol, 14, 0.6, false);
+  popup(BF.hp > 0 ? 'HIT! +500' : WORLD.boss.name + ' DEFEATED! +2000', tmpV2.set(ship.position.x, 3.4, 0), 'neon-y big');
+  if (BF.hp <= 0) { score += 2000; bossC = 0; BF.on = false; BF.next = elapsed + 40; for (const s of BF.shots) scene.remove(s); BF.shots.length = 0; warnMat.opacity = 0; $('bossWrap').classList.remove('fight'); say(def.lines.hype); power = 1; addSpec(0.5); bossObj.position.y = -8; }
+  else { BF.lane = (BF.lane + 1 + Math.floor(Math.random() * 2)) % 3; BF.moveT = 3.5; }
+}
+function updateBossFight(dt, dz) {
+  if (state !== 'play') { if (BF.on || BF.shots.length) bossFightReset(); return false; }
+  if (!BF.on) { if (elapsed > BF.next && bossObj) bossFightStart(); else return false; }
+  BF.t += dt; BF.hitCd -= dt; BF.shotT -= dt; BF.moveT -= dt;
+  if (BF.moveT <= 0) { BF.lane = lane; BF.moveT = 3.2; }
+  const near = BF.t > 1.5, bz = -12;
+  BF.x = lerp(BF.x, LANES[BF.lane], 1 - Math.pow(0.02, dt));
+  const k = 1 - Math.exp(-dt * 3.5), o = bossObj;
+  o.position.x = lerp(o.position.x, BF.x, k * 2); o.position.y = lerp(o.position.y, 4.3 + Math.sin(t * 3) * 0.3, k); o.position.z = lerp(o.position.z, bz, k);
+  o.scale.setScalar(lerp(o.scale.x, 1.5, k)); o.rotation.x = 0; o.rotation.y = 0; o.rotation.z = Math.sin(t * 2.2) * 0.1 + (BF.hitCd > 0.6 ? Math.sin(t * 60) * 0.25 : 0);
+  o.userData.hands.forEach((h, i) => { h.position.z = 0.4 + Math.sin(t * 5 + i * 3) * 0.3; });
+  // telegraphed shots down the player's lane
+  if (BF.shotT <= 0.7 && BF.shotT + dt > 0.7) { BF.warn = lane; warnStrip.position.x = LANES[lane]; }
+  warnMat.opacity = BF.shotT <= 0.7 && BF.shotT > 0 ? 0.25 + Math.sin(t * 30) * 0.15 : lerp(warnMat.opacity, 0, 0.2);
+  if (BF.shotT <= 0) {
+    BF.shotT = Math.max(1.1, 1.9 - BF.t * 0.03);
+    const s = new THREE.Mesh(shotGeo, shotMat); s.position.set(LANES[BF.warn ?? lane], 2.6, bz + 3); scene.add(s); BF.shots.push(s); sfx.near();
+  }
+  const X = ship.position.x;
+  for (let i = BF.shots.length - 1; i >= 0; i--) {
+    const s = BF.shots[i]; s.position.z += (dz * 0.5 + 14 * dt); s.rotation.x += dt * 6; s.rotation.y += dt * 4;
+    emit(s.position.x, s.position.y, s.position.z, rand(-1, 1), rand(-1, 1), -4, tmpCol.setRGB(3.4, 0.6, 0.2), 0.25);
+    let gone = s.position.z > 12;
+    if (!gone && Math.abs(s.position.z) < 1.3 && Math.abs(s.position.x - X) < 1.3) {
+      gone = true; burst(s.position.x, 2.4, 0, tmpCol.setRGB(3.4, 0.6, 0.2), 50, 14, 0.6);
+      if (boosting || specT > 0) { score += 150; popup('DEFLECT +150', ship.position, 'neon-c'); sfx.smash(); }
+      else if (invuln <= 0) { FX.hurt(); loseLife(); }
+    }
+    if (gone) { scene.remove(s); BF.shots.splice(i, 1); }
+  }
+  // boost into the boss: same lane while boosting
+  if (near && boosting && Math.abs(X - o.position.x) < 1.4) bossFightHit();
+  $('bossName').textContent = WORLD.boss.name + ' \u2665'.repeat(Math.max(BF.hp, 0));
+  $('bossFill').style.width = (BF.hp / 3 * 100) + '%';
+  if (BF.on && BF.t > 26) { BF.on = false; BF.next = elapsed + 30; popup(WORLD.boss.name + ' RETREATS', tmpV2.set(X, 3.4, 0), 'neon-p'); bossC = Math.min(1, bossC + 0.3); warnMat.opacity = 0; $('bossWrap').classList.remove('fight'); $('bossName').textContent = WORLD.boss.name; }
+  return BF.on;
+}
+
+// ---------- share clip: rolling recording of the last seconds ----------
+const CLIP = { recs: [], blob: null, ok: !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream), timer: 0 };
+function clipMime() { for (const m of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) if (MediaRecorder.isTypeSupported(m)) return m; return ''; }
+function clipNew() {
+  const stream = renderer.domElement.captureStream(30);
+  try { if (actx && master) { if (!CLIP.dest) { CLIP.dest = actx.createMediaStreamDestination(); master.connect(CLIP.dest); } CLIP.dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr)); } } catch (e) {}
+  const mime = clipMime(), r = { chunks: [], start: performance.now() };
+  r.rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 3e6 } : { videoBitsPerSecond: 3e6 });
+  r.rec.ondataavailable = e => { if (e.data.size) r.chunks.push(e.data); };
+  r.rec.start(); return r;
+}
+function clipStart() {
+  if (!CLIP.ok) return; clipStop(true); CLIP.blob = null; $('clip').style.display = 'none';
+  try {
+    CLIP.recs = [clipNew()];
+    // two staggered recorders, each restarted every 12s, so one always holds the last 6-12s
+    CLIP.timer = setInterval(() => { if (CLIP.recs.length < 2) CLIP.recs.push(clipNew()); else { const old = CLIP.recs.shift(); try { old.rec.stop(); } catch (e) {} CLIP.recs.push(clipNew()); } }, 6000);
+  } catch (e) { CLIP.ok = false; }
+}
+function clipStop(discard) {
+  clearInterval(CLIP.timer); const recs = CLIP.recs; CLIP.recs = [];
+  if (!recs.length) return;
+  const keep = discard ? null : recs[0];
+  for (const r of recs) { if (r === keep) { r.rec.onstop = () => { CLIP.blob = new Blob(r.chunks, { type: r.rec.mimeType || 'video/webm' }); $('clip').style.display = ''; }; } try { r.rec.stop(); } catch (e) {} }
+}
+async function shareClip() {
+  if (!CLIP.blob) return;
+  const ext = CLIP.blob.type.includes('mp4') ? 'mp4' : 'webm', f = new File([CLIP.blob], 'neon-drift-clip.' + ext, { type: CLIP.blob.type.split(';')[0] });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'NEON DRIFT', text: 'I scored ' + Math.floor(cardScore).toLocaleString() + ' as ' + def.name + '. Can you beat me? ' + challengeUrl() }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.download = f.name; a.href = URL.createObjectURL(CLIP.blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 // ---------- game state ----------
 let state = 'menu', score = 0, best = +(localStorage.getItem('neonDriftBest') || 0), lives = 3, speed = 30, elapsed = 0;
-let boost = 0.3, boosting = false, combo = 0, mult = 1, invuln = 0, shake = 0, timeScale = 1, spawnAcc = 0, gridOff = 0, deadTimer = 0;
-let shipVX = 0, input = 0;
-const keys = {};
+let power = 0, boosting = false, powerT = 0, invuln = 0, shake = 0, timeScale = 1, spawnAcc = 0, gridOff = 0, deadTimer = 0, streak = 0;
+let lane = 1, jumpY = 0, jumpV = 0, shipVX = 0, chatT = 0;
 $('best').textContent = 'BEST ' + Math.floor(best);
-
-function setLives() { $('lives').textContent = '\u25C6'.repeat(lives) + '\u25C7'.repeat(Math.max(0, 3 - lives)); }
-function setMult() { const el = $('mult'); el.textContent = 'x' + mult; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 120); }
+function setLives() { $('lives').textContent = '\u2665'.repeat(lives) + '\u2661'.repeat(Math.max(0, 3 - lives)); }
 
 let bossC = 0, bossWarned = false, challengeDone = false;
 const Q = new URLSearchParams(location.search), CH = { beat: +Q.get('beat') || 0, by: (Q.get('by') || '').slice(0, 24) };
 if (CH.beat) { const el = $('challenge'); el.style.display = 'block'; el.textContent = '\u2694 CHALLENGE: BEAT ' + CH.beat.toLocaleString() + (CH.by ? ' (SET WITH ' + CH.by.toUpperCase() + ')' : ''); }
-if (Q.has('debug')) window.ND = { score: v => score = v, boss: v => bossC = v, over: () => gameOver(), state: () => ({ score, tier, bossC, state }) };
+if (Q.has('debug')) window.ND = { score: v => score = v, boss: v => bossC = v, power: v => power = v, over: () => gameOver(), char: n => setChar(CHARS.findIndex(c => c.name === n)), names: () => CHARS.map(c => c.name), spec: () => { spec = 1; useSpecial(); }, fight: () => { BF.next = 0; }, bf: () => ({ on: BF.on, hp: BF.hp, shots: BF.shots.length, clip: CLIP.blob ? CLIP.blob.size : 0, recs: CLIP.recs.length }), tier: n => setTier(n), start: () => startGame(), warp: n => { for (let i = 0; i < n * 30; i++) tick(1 / 30); }, key: c => dispatchEvent(new KeyboardEvent('keydown', { code: c })), god: v => invuln = v, state: () => ({ score, tier, bossC, state, lane, lives, blocks: blocks.length }) };
 function bossHit(n) { bossC = clamp(bossC + n, 0, 1); }
 function loseLife() {
-  lives--; setLives(); combo = 0; mult = 1; setMult();
+  lives--; setLives(); streak = 0;
   invuln = 1.6; shake = 1; timeScale = 0.25; flash(); sfx.hit();
   if (lives <= 0) gameOver();
 }
@@ -1300,67 +2129,90 @@ function copyLink() { navigator.clipboard?.writeText(challengeUrl()).then(() => 
 function startGame() {
   initAudio();
   clearWorld();
-  state = 'play'; score = 0; lives = 3; speed = 42; elapsed = 0; boost = 0.3; combo = 0; mult = 1; invuln = 1.5; spawnAcc = 0;
-  ship.visible = true; ship.position.x = 0; shipVX = 0; ship.rotation.set(0, 0, 0);
-  setLives(); setMult(); setTier(0); bossC = 0; bossWarned = false; challengeDone = false;
-  $('menu').classList.add('hidden'); $('over').classList.add('hidden'); $('hud').classList.add('on'); $('boostBtn').classList.add('on');
+  state = 'play'; score = 0; lives = 3; speed = 34; elapsed = 0; power = 0.5; powerT = 0; boosting = false; invuln = 1.2; spawnAcc = 1e9; streak = 0; chatT = 6;
+  lane = 1; jumpY = 0; jumpV = 0; ship.visible = true; ship.position.x = 0; ship.rotation.set(0, 0, 0);
+  setLives(); setTier(0); bossC = 0; bossWarned = false; challengeDone = false;
+  $('menu').classList.add('hidden'); $('roster').classList.add('hidden'); $('over').classList.add('hidden'); $('hud').classList.add('on'); $('boostBtn').classList.add('on');
+  $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 4500);
   say(def.lines.start);
+  spec = 0; clearSpecial(); bossFightReset(); clipStart(); $('specBtn').classList.add('on');
 }
 function gameOver() {
   takeSnap(); cardScore = score;
-  state = 'dead'; deadTimer = 0; ship.visible = false; boosting = false;
-  burst(ship.position.x, 1, 0, new THREE.Color(0.5, 2.5, 3), 400, 30, 1.6);
-  burst(ship.position.x, 1, 0, new THREE.Color(3, 0.4, 2.4), 300, 22, 1.4);
-  burst(ship.position.x, 1, 0, new THREE.Color(3.5, 1.6, 0.3), 200, 14, 1.2);
+  $('boostBtn').classList.remove('on'); $('specBtn').classList.remove('on'); setTimeout(() => clipStop(), 1500); state = 'dead'; deadTimer = 0; ship.visible = false; boosting = false;
+  burst(ship.position.x, 1, 0, curAura, 300, 24, 1.4);
+  burst(ship.position.x, 1, 0, new THREE.Color(3.5, 1.6, 0.3), 150, 14, 1.2);
   shake = 1.5; sfx.over(); say(def.lines.over);
   const isBest = score > best;
   if (isBest) { best = score; localStorage.setItem('neonDriftBest', best); }
+  $('overTitle').textContent = WORLD.boss.name + ' CAUGHT YOU';
   $('final').textContent = Math.floor(score).toLocaleString();
   $('newbest').textContent = isBest ? '\u2605 NEW HIGH SCORE \u2605' : 'BEST ' + Math.floor(best).toLocaleString();
   $('best').textContent = 'BEST ' + Math.floor(best);
-  $('boostBtn').classList.remove('on');
   card = makeCard(); $('cardPrev').src = card.toDataURL('image/jpeg', 0.85); $('cardPrev').style.display = 'block';
   setTimeout(() => { $('over').classList.remove('hidden'); $('hud').classList.remove('on'); }, 1100);
 }
 
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 function popup(text, pos, cls) {
-  tmpV.copy(pos).project(camera);
+  tmpV.copy(pos); tmpV.y += 0.8; tmpV.project(camera);
   const el = document.createElement('div'); el.className = 'popup ' + cls; el.textContent = text;
-  el.style.left = ((tmpV.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - tmpV.y) / 2 * innerHeight) + 'px';
+  el.style.left = clamp((tmpV.x * 0.5 + 0.5) * innerWidth, 90, innerWidth - 90) + 'px'; el.style.top = ((-tmpV.y * 0.5 + 0.5) * innerHeight) + 'px';
   $('popups').appendChild(el); setTimeout(() => el.remove(), 900);
 }
-function flash2() { const f = $('flash'); f.style.background = 'radial-gradient(ellipse at center,transparent 40%,rgba(255,230,120,.8) 100%)'; f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; setTimeout(() => f.style.background = '', 650); }); }
-function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; }); }
+function flash2() { const f = $('flash'); f.style.background = 'radial-gradient(ellipse at center,transparent 40%,rgba(255,230,120,.8) 100%)'; flash(); setTimeout(() => f.style.background = '', 400); }
+function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); }
 
 // ---------- input ----------
+function move(d) { if (state !== 'play') return; const n = clamp(lane + d, 0, 2); if (n !== lane) { lane = n; sfx.near(); } }
+function jump() {}
+const keys = {}; let touchBoost = false;
+addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; touchBoost = false; });
+function toMenu() { state = 'menu'; clearWorld(); ship.visible = true; ship.position.x = 0; $('over').classList.add('hidden'); $('roster').classList.add('hidden'); $('menu').classList.remove('hidden'); }
+function showRoster(on) { $('roster').classList.toggle('hidden', !on); $('menu').classList.toggle('hidden', on); }
 addEventListener('keydown', e => {
-  keys[e.code] = true;
-  if (e.code === 'Space') e.preventDefault();
-  if ((e.code === 'Enter' || e.code === 'Space') && state === 'menu') startGame();
-  if (state === 'menu' && (e.code === 'ArrowLeft' || e.code === 'KeyA')) setChar(charIdx - 1, true);
-  if (state === 'menu' && (e.code === 'ArrowRight' || e.code === 'KeyD')) setChar(charIdx + 1, true);
-  if (e.code === 'KeyV') { voiceOn = !voiceOn; if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); }
-  if (e.code === 'Enter' && state === 'dead' && deadTimer > 1) startGame();
-  if (e.code === 'KeyM') { musicOn = !musicOn; $('mute').textContent = musicOn ? '[M] MUSIC' : '[M] MUTED'; }
+  const c = e.code, rosterOpen = !$('roster').classList.contains('hidden');
+  if (c === 'Space' || c.startsWith('Arrow')) e.preventDefault();
+  keys[c] = true;
+  if (e.repeat) return;
+  if (c === 'KeyV') { voiceOn = !voiceOn; if (!voiceOn && window.speechSynthesis) speechSynthesis.cancel(); $('mute').textContent = '[M] ' + (musicOn ? 'MUSIC' : 'MUTED') + ' \u00b7 [V] ' + (voiceOn ? 'VOICE' : 'NO VOICE'); }
+  if (c === 'KeyM') { musicOn = !musicOn; $('mute').textContent = '[M] ' + (musicOn ? 'MUSIC' : 'MUTED') + ' \u00b7 [V] ' + (voiceOn ? 'VOICE' : 'NO VOICE'); }
+  if (rosterOpen) { if (c === 'Escape') showRoster(false); return; }
+  if (state === 'menu') {
+    if (c === 'Enter' || c === 'Space') startGame();
+    else if (c === 'ArrowLeft' || c === 'KeyA') setChar(charIdx - 1, true);
+    else if (c === 'ArrowRight' || c === 'KeyD') setChar(charIdx + 1, true);
+  } else if (state === 'play') {
+    if (c === 'ArrowLeft' || c === 'KeyA') move(-1);
+    else if (c === 'ArrowRight' || c === 'KeyD') move(1);
+    else if (c === 'KeyF' || c === 'KeyE' || c === 'Enter' || c === 'ArrowDown' || c === 'KeyS') useSpecial();
+  } else if (c === 'Enter' && deadTimer > 1) startGame();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
 $('play').onclick = startGame; $('retry').onclick = startGame;
+$('clip').onclick = shareClip; $('specBtn').addEventListener('pointerdown', e => { e.stopPropagation(); useSpecial(); });
 $('share').onclick = shareCard; $('save').onclick = saveCard; $('copy').onclick = copyLink;
 $('prev').onclick = () => setChar(charIdx - 1, true); $('next').onclick = () => setChar(charIdx + 1, true);
+$('all').onclick = () => showRoster(true); $('back').onclick = () => showRoster(false); $('change').onclick = toMenu;
+$('all').textContent = 'ALL RIDERS (' + CHARS.length + ')';
 addEventListener('pointerdown', () => initAudio(), { once: true }); addEventListener('keydown', () => initAudio(), { once: true });
-CHARS.forEach((c, j) => { const b = document.createElement('button'); b.className = 'card'; b.textContent = c.name; b.onclick = () => setChar(j, true); $('cards').appendChild(b); });
-$('change').onclick = () => { state = 'menu'; clearWorld(); ship.visible = true; ship.position.x = 0; $('over').classList.add('hidden'); $('menu').classList.remove('hidden'); };
-const touches = new Map();
-let touchBoost = false;
-addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') document.body.classList.add('touch'); if (e.target.closest('button')) return; touches.set(e.pointerId, e.clientX); });
-addEventListener('pointermove', e => { if (touches.has(e.pointerId)) touches.set(e.pointerId, e.clientX); });
-const endTouch = e => touches.delete(e.pointerId);
-addEventListener('pointerup', endTouch); addEventListener('pointercancel', endTouch);
-$('boostBtn').addEventListener('pointerdown', e => { e.stopPropagation(); touchBoost = true; });
-$('boostBtn').addEventListener('pointerup', () => touchBoost = false);
-$('boostBtn').addEventListener('pointerleave', () => touchBoost = false);
-
+CHARS.forEach((c, j) => {
+  const col = '#' + c.aura.clone().multiplyScalar(1 / 3.2).convertLinearToSRGB().getHexString();
+  if (c.feat) { const b = document.createElement('button'); b.className = 'card'; b.dataset.n = c.name; b.textContent = c.name; b.onclick = () => setChar(j, true); $('cards').appendChild(b); }
+  const b = document.createElement('button'); b.className = 'card big'; b.dataset.n = c.name; b.style.setProperty('--c', col);
+  b.innerHTML = '<b>' + c.name + '</b><span>' + c.tag + '</span>'; b.onclick = () => { setChar(j, true); showRoster(false); }; $('grid').appendChild(b);
+});
+addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true });
+{ const bb = $('boostBtn'); bb.addEventListener('pointerdown', e => { e.stopPropagation(); touchBoost = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) bb.addEventListener(ev, () => touchBoost = false); }
+const swipes = new Map();
+addEventListener('pointerdown', e => { if (e.target.closest('button')) return; swipes.set(e.pointerId, { x: e.clientX, y: e.clientY, done: false }); });
+addEventListener('pointermove', e => {
+  const s = swipes.get(e.pointerId); if (!s || s.done) return;
+  const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) { s.done = true; move(dx > 0 ? 1 : -1); }
+  else if (dy < -28) { s.done = true; jump(); }
+});
+const endSwipe = e => { const s = swipes.get(e.pointerId); if (s && !s.done && e.type === 'pointerup' && e.pointerType !== 'mouse') jump(); swipes.delete(e.pointerId); };
+addEventListener('pointerup', endSwipe); addEventListener('pointercancel', endSwipe);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
@@ -1369,140 +2221,114 @@ addEventListener('resize', () => {
 // ---------- loop ----------
 const clock = new THREE.Clock();
 const camLook = new THREE.Vector3(0, 1.1, 0), camBase = new THREE.Vector3(0, 2.2, 5.2);
-let t = 0;
-function frame() {
-  requestAnimationFrame(frame);
-  const rawDt = Math.min(clock.getDelta(), 0.05);
+let t = 0, camRoll = 0;
+function frame() { requestAnimationFrame(frame); tick(Math.min(clock.getDelta(), 0.05)); composer.render(); }
+function tick(rawDt) {
   timeScale = lerp(timeScale, 1, 1 - Math.pow(0.02, rawDt));
   const dt = rawDt * timeScale;
   t += dt;
+  const inMenu = state === 'menu';
 
-  // input
-  let ix = 0;
-  if (keys.ArrowLeft || keys.KeyA) ix -= 1;
-  if (keys.ArrowRight || keys.KeyD) ix += 1;
-  for (const x of touches.values()) ix += x < innerWidth / 2 ? -1 : 1;
-  input = clamp(ix, -1, 1);
-  const wantBoost = keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyW || keys.ArrowUp || touchBoost;
-
-  // speed
   let worldSpeed;
   if (state === 'play') {
     elapsed += dt;
-    speed = Math.min(42 + elapsed * 0.9, 125);
-    const wasBoosting = boosting;
-    boosting = wantBoost && boost > 0.02;
-    if (boosting && !wasBoosting) { sfx.boost(); popup(def.boostText, tmpV2.set(ship.position.x, 2.6, 0), 'neon-y'); if (performance.now() - lastSay > 3500) say(def.lines.boost); }
-    if (boosting) boost = Math.max(0, boost - dt * 0.38);
+    speed = Math.min(34 + elapsed * 0.45, 78);
+    const want = keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyW || keys.ArrowUp || touchBoost;
+    if (!boosting && want && power > 0.15) {
+      boosting = true; sfx.boost(); flash2(); shake = Math.max(shake, 0.5); timeScale = 0.5; FX.ring(ship.position.x, 0.1, 0, curAura, 16, 0.6); FX.ring(ship.position.x, 1.3, 0, curAura, 9, 0.5, false); burst(ship.position.x, 1.3, 0, curAura, 70, 12, 0.7);
+      popup(def.boostText, tmpV2.set(ship.position.x, 2.8, 0), 'neon-y big'); say(def.lines.boost);
+    }
+    if (boosting) { power = Math.max(0, power - dt * 0.3); if (!want || power <= 0) { boosting = false; invuln = Math.max(invuln, 0.5); } }
     worldSpeed = speed * (boosting ? 1.7 : 1);
-    score += worldSpeed * dt * 0.4 * mult;
+    score += worldSpeed * dt * 0.4 * (boosting ? 2 : 1);
     invuln -= dt;
-  } else if (state === 'menu') { worldSpeed = 14; boosting = false; }
+    chatT -= dt; if (chatT <= 0 && performance.now() - lastSay > 5000) { chatT = rand(7, 11); say(def.lines.chat); }
+  } else if (inMenu) { worldSpeed = 10; boosting = false; }
   else { worldSpeed = lerp(speed, 0, clamp(deadTimer / 1.2, 0, 1)); deadTimer += dt; }
   const dz = worldSpeed * dt;
 
-  // player control
-  const inMenu = state === 'menu';
-  if (inMenu) input = 0;
-  shipVX = lerp(shipVX, input * 19, 1 - Math.pow(0.0005, dt));
-  ship.position.x = inMenu ? lerp(ship.position.x, 0, 0.1) : clamp(ship.position.x + shipVX * dt, -7.4, 7.4);
-  if (Math.abs(ship.position.x) >= 7.4) shipVX *= 0.5;
-  const baseY = def.mode === 'run' ? 0 : def.mode === 'fly' ? 1.5 : 1;
-  ship.position.y = baseY + (def.mode === 'run' ? 0 : Math.sin(t * 3.2) * 0.08);
-  ship.rotation.z = lerp(ship.rotation.z, -shipVX * (def.mode === 'run' ? 0.015 : 0.035), 0.2);
-  ship.rotation.y = inMenu ? Math.PI + Math.sin(t * 0.6) * 0.6 : lerp(ship.rotation.y, -shipVX * 0.012, 0.12);
-  ship.rotation.x = def.mode === 'ship' ? Math.sin(t * 2.1) * 0.03 : 0;
-  animRig(t, clamp((worldSpeed - 30) / 90, 0, 1), boosting);
-  ship.visible = state !== 'dead' && !(invuln > 0 && state === 'play' && Math.floor(t * 14) % 2 === 0);
+  // player
+  const tx = inMenu ? 0 : LANES[lane], px = ship.position.x;
+  ship.position.x = lerp(px, tx, 1 - Math.pow(0.0006, dt));
+  shipVX = (ship.position.x - px) / Math.max(dt, 0.001);
+  if (jumpV !== 0 || jumpY > 0) { jumpV -= 42 * dt; jumpY += jumpV * dt; if (jumpY <= 0) { jumpY = 0; jumpV = 0; if (state === 'play') emitRing(ship.position.x); } }
+  if (inMenu) { jumpY = 0; jumpV = 0; }
+  ship.position.y = def.ship ? 1 + Math.sin(t * 3.2) * 0.08 : (inMenu ? 0.35 : 1.9) + Math.sin(t * 3.2) * 0.12;
+  ship.rotation.z = lerp(ship.rotation.z, clamp(-shipVX * 0.045, -0.6, 0.6), 0.2);
+  ship.rotation.y = inMenu ? Math.PI + 0.45 + Math.sin(t * 0.6) * 0.45 : lerp(ship.rotation.y, clamp(-shipVX * 0.03, -0.5, 0.5), 0.2);
+  ship.rotation.x = def.ship ? Math.sin(t * 2.1) * 0.03 : 0;
+  if (!def.ship && !rig.mixer) animRig(t, inMenu ? 0 : clamp((worldSpeed - 30) / 60, 0, 1), boosting, false, inMenu);
+  if (rig.mixer) { rig.setRun(inMenu ? 0 : 1); rig.mixer.update(dt * (inMenu ? 1 : jumpY > 0 ? 0.5 : 1.15 + (worldSpeed - 34) / 90)); }
+  ship.visible = state !== 'dead' && !(invuln > 0 && state === 'play' && !boosting && Math.floor(t * 14) % 2 === 0);
   blob.visible = false;
   shadowLight.position.set(ship.position.x + 3, 14, 5); shadowLight.target.position.set(ship.position.x, 0, -1); catcher.position.set(ship.position.x, 0.02, -2);
-  blob.scale.setScalar(def.mode === 'run' ? 1 : 1.3); blob.material.opacity = def.mode === 'run' ? 0.5 : 0.3;
-  shield.material.opacity = lerp(shield.material.opacity, boosting && def.mode === 'ship' ? 0.22 : 0, 0.15);
+  shield.material.opacity = lerp(shield.material.opacity, boosting ? 0.16 : 0, 0.15);
   shield.rotation.y += dt * 4; shield.rotation.x += dt * 2.3;
   shipLight.position.set(ship.position.x, 2.2, -1);
   boostLight.position.set(ship.position.x, 1.5, -4);
-  boostLight.intensity = lerp(boostLight.intensity, boosting ? 40 : 0, 0.1);
+  boostLight.intensity = lerp(boostLight.intensity, boosting ? 30 : 0, 0.1);
 
-  // trails
-  if (state !== 'dead') {
-    const X = ship.position.x;
-    if (def.mode === 'ship') {
-      const n = boosting ? 3 : 1;
-      for (let i = 0; i < n; i++) for (const o of [-0.38, 0.38])
-        emit(X + o * 1.3 + rand(-0.06, 0.06), ship.position.y + rand(-0.06, 0.06), 1.6, rand(-0.6, 0.6), rand(-0.2, 0.6), rand(2, 6), boosting ? curAura : def.trail, boosting ? 0.5 : 0.3);
-    } else if (def.mode === 'run') {
-      if (!inMenu && Math.random() < 0.3) emit(X + rand(-0.3, 0.3), 0.08, 0.3, rand(-1, 1), rand(0.3, 1), 0, def.trail, 0.25);
-    } else if (!inMenu) {
-      if (Math.random() < 0.4) emit(X + rand(-0.15, 0.15), ship.position.y - 0.3 + rand(-0.1, 0.1), 0.9, rand(-0.4, 0.4), rand(-0.2, 0.2), 0, def.trail, 0.18);
-    }
-    if (boosting && def.mode !== 'ship') {
-      const cy = def.mode === 'run' ? 1.1 : ship.position.y;
-      for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, rr = rand(0.6, 1.0); emit(X + Math.cos(a) * rr, cy + rand(-1, 0.8), Math.sin(a) * rr, 0, rand(3, 6), 0, curAura, 0.3); }
-    }
-    if (tier && def.mode !== 'ship' && Math.random() < 0.35) {
-      const a = Math.random() * 6.28, cy = def.mode === 'run' ? 1.1 : ship.position.y;
-      emit(X + Math.cos(a) * 0.7, cy + rand(-0.9, 0.6), Math.sin(a) * 0.7, 0, rand(1.5, 3), 0, curAura, 0.35);
-    }
+  // light trails only (keeps the road readable)
+  if (state === 'play') {
+    const X = ship.position.x, Y = ship.position.y;
+    if (def.ship) for (const o of [-0.5, 0.5]) emit(X + o, Y, 1.6, rand(-0.4, 0.4), rand(-0.2, 0.4), rand(2, 5), boosting ? curAura : def.trail, 0.3);
+    else for (const o of [-0.16, 0.16]) emit(X + o + rand(-0.06, 0.06), Y + 0.35 + rand(-0.06, 0.06), 1.5, rand(-0.3, 0.3), rand(-0.3, 0.3), rand(3, 8), boosting ? curAura : def.trail, boosting ? 0.5 : 0.32);
+    if (boosting || tier) { const n = boosting ? 5 : Math.random() < 0.5 ? 1 : 0; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; emit(X + Math.cos(a) * 0.8, Y + rand(0.2, 2), Math.sin(a) * 0.8, 0, rand(2, 5), 0, curAura, 0.3); } }
   }
 
   // world scroll
   gridOff = (gridOff + dz) % 3; groundMat.uniforms.uOff.value = gridOff;
-  groundMat.uniforms.uPulse.value = lerp(groundMat.uniforms.uPulse.value, boosting ? 1.6 : 0, 0.1);
+  groundMat.uniforms.uPulse.value = lerp(groundMat.uniforms.uPulse.value, boosting ? 1.2 : 0, 0.1);
   sunMat.uniforms.uTime.value = t;
   for (const p of pylons) { p.position.z += dz; if (p.position.z > 15) p.position.z -= 280; }
 
   if (state === 'play') {
     spawnAcc += dz;
-    const gap = Math.max(16, 30 - elapsed * 0.12);
-    if (spawnAcc > gap) { spawnAcc = 0; spawnRow(); }
+    const gap = worldSpeed * Math.max(0.52, 0.85 - elapsed * 0.004);
+    if (spawnAcc > gap) { spawnAcc = 0; if (!BF.on) spawnRow(); else if (Math.random() < 0.5) { const l = Math.floor(Math.random() * 3); for (let i = 0; i < 3; i++) spawnOrb(LANES[l], SPAWN_Z - i * 4.5); } }
   }
 
   const sx = ship.position.x;
   for (let i = blocks.length - 1; i >= 0; i--) {
     const b = blocks[i], u = b.userData;
     b.position.z += dz;
-    if (u.moving) b.position.x = clamp(u.baseX + Math.sin(t * u.freq + u.phase) * u.amp, -7.5, 7.5);
-    if (u.spin) b.rotation.y += u.spin * dt;
-    u.core.rotation.x += dt * 2; u.core.rotation.y += dt * 3;
+    if (u.roll) u.roll.rotation.x += dt * 5;
+    if (u.spinY) u.spinY.rotation.y += dt * 1.5;
+    if (u.spinZ) u.spinZ.rotation.z += dt * 4;
+    if (u.spinZ2) u.spinZ2.rotation.z += dt * 2;
     const dx = Math.abs(b.position.x - sx), bz = b.position.z;
-    if (state === 'play' && dx < 1.95 && Math.abs(bz) < 1.9) {
-      burst(b.position.x, 1.2, bz - 3, u.color, 50, 14, 0.6);
-      removeAt(blocks, blockPool, i);
+    if (state === 'play' && dx < 1.3 && Math.abs(bz) < 1.2 && true) {
       if (boosting) {
-        score += 150 * mult; sfx.smash(); shake = Math.max(shake, 0.35);
-        popup('SMASH +' + 150 * mult, ship.position, 'neon-p');
-        bossHit(-0.03);
+        burst(b.position.x, 1.2, bz - 3, curAura, 60, 18, 0.7); FX.smash(b.position.x, 1.2, bz - 2, curAura, 10); removeBlock(i);
+        score += 100; sfx.smash(); shake = Math.max(shake, 0.3); popup('SMASH +100', ship.position, 'neon-p'); bossHit(-0.02); addSpec(0.12);
+        continue;
       } else if (invuln <= 0) {
-        bossHit(0.25); loseLife();
+        burst(b.position.x, 1.2, bz - 3, blockColors[0], 60, 16, 0.7); FX.smash(b.position.x, 1.2, bz - 2, blockColors[0], 12); FX.hurt(); timeScale = 0.35; removeBlock(i);
+        bossHit(0.25); loseLife(); continue;
       }
-      continue;
     }
-    if (state === 'play' && !u.passed && bz > 0) {
+    if (state === 'play' && !u.passed && bz > 1.5) {
       u.passed = true;
-      if (dx < 3.4 && invuln <= 0 && !boosting) {
-        score += 100 * mult; sfx.near(); boost = Math.min(1, boost + 0.04);
-        popup('NEAR MISS +' + 100 * mult, ship.position, 'neon-c');
-      }
+      if (u.low && dx < 1.3 && jumpY > 0.5 && !boosting) { score += 50; popup('NICE JUMP +50', ship.position, 'neon-c'); }
     }
-    if (bz > 20) removeAt(blocks, blockPool, i);
+    if (bz > 14) removeBlock(i);
   }
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i];
     o.position.z += dz; o.userData.t += dt;
-    o.rotation.y += dt * 3; o.rotation.x += dt * 1.7;
-    o.position.y = 1.2 + Math.sin(o.userData.t * 4) * 0.2;
+    o.rotation.y += dt * 3;
+    o.position.y = o.userData.y + Math.sin(o.userData.t * 4) * 0.15;
     if (state === 'play') {
-      const dx = o.position.x - sx, d2 = dx * dx + o.position.z * o.position.z;
-      if (d2 < 2.8 * 2.8 && boosting) { o.position.x -= dx * Math.min(1, dt * 10); }
-      if (d2 < 1.7 * 1.7) {
-        combo++; const nm = Math.min(8, 1 + Math.floor(combo / 5)); if (nm !== mult) { mult = nm; setMult(); if (nm === 4 || nm === 8) say(def.lines.hype); }
-        score += 50 * mult; boost = Math.min(1, boost + 0.12); sfx.orb(combo); bossHit(-0.015);
-        burst(o.position.x, o.position.y, o.position.z - 2, ORB_COLOR, 20, 7, 0.4);
-        popup('+' + 50 * mult, o.position, 'neon-y');
-        removeAt(orbs, orbPool, i); continue;
+      const dx = o.position.x - sx, dy = o.position.y - (ship.position.y + (def.ship ? 0 : 1.2)), oz = o.position.z;
+      if (boosting && Math.abs(oz) < 6) { o.position.x -= dx * Math.min(1, dt * 12); o.userData.y = lerp(o.userData.y, 2.5, 0.2); }
+      if (Math.abs(dx) < 1.4 && Math.abs(oz) < 1.5 && Math.abs(dy) < 4) {
+        streak++; score += 50; power = Math.min(1, power + 0.08); addSpec(0.045); sfx.orb(streak % 12); bossHit(-0.02);
+        burst(o.position.x, o.position.y, oz - 2, ORB_COLOR, 16, 7, 0.4); FX.ring(o.position.x, o.position.y, oz - 1, ORB_COLOR, 2.2, 0.25, false);
+        if (streak === 15 || streak === 40) { popup(streak + ' STREAK!', tmpV2.set(sx, 3, 0), 'neon-y'); say(def.lines.hype); }
+        removeOrb(i); continue;
       }
     }
-    if (o.position.z > 20) removeAt(orbs, orbPool, i);
+    if (o.position.z > 14) removeOrb(i);
   }
 
   // outfit upgrades, challenge
@@ -1510,23 +2336,26 @@ function frame() {
     const nt = TIER_AT.filter(v => score >= v).length;
     if (nt > tier) {
       setTier(nt); const lb = def.tiers[nt - 1].label;
-      popup('\u2605 ' + lb + ' \u2605', tmpV2.set(ship.position.x, 3.2, 0), 'neon-y'); flash2(); sfx.boost();
-      burst(ship.position.x, 1.2, 0, curAura, 80, 10, 0.7); say([lb + '!']);
+      popup('\u2605 ' + lb + ' \u2605', tmpV2.set(ship.position.x, 3.2, 0), 'neon-y big'); flash2(); sfx.boost();
+      burst(ship.position.x, 1.2, 0, curAura, 90, 12, 0.8); FX.ring(ship.position.x, 0.1, 0, curAura, 18, 0.7); FX.ring(ship.position.x, 1.4, 0, curAura, 10, 0.6, false); timeScale = 0.3; say(def.lines.hype);
     }
-    if (CH.beat && !challengeDone && score > CH.beat) { challengeDone = true; popup('CHALLENGE BEATEN!', tmpV2.set(ship.position.x, 3.6, 0), 'neon-c'); }
+    if (CH.beat && !challengeDone && score > CH.beat) { challengeDone = true; popup('CHALLENGE BEATEN!', tmpV2.set(ship.position.x, 3.6, 0), 'neon-c big'); }
   }
   // boss chase
   if (state === 'play') {
-    if (elapsed > 12) bossC += dt * 0.011 * (1 + elapsed / 90);
+    if (elapsed > 15 && !BF.on) bossC += dt * 0.008 * (1 + elapsed / 120);
     if (boosting) bossC -= dt * 0.1;
     bossC = clamp(bossC, 0, 1);
     if (bossC > 0.65 && !bossWarned) { bossWarned = true; popup(WORLD.boss.name + ' IS CATCHING UP!', tmpV2.set(ship.position.x, 3.4, 0), 'neon-p'); }
     if (bossC < 0.45) bossWarned = false;
     if (bossC >= 1 && invuln <= 0) { popup(WORLD.boss.name + ' GOT YOU!', tmpV2.set(ship.position.x, 3, 0), 'neon-p'); bossC = 0.5; loseLife(); }
   }
-  if (bossObj) {
+  updateSpecial(dt, dz);
+  const fighting = updateBossFight(dt, dz);
+  if (bossObj && !fighting) {
+    bossObj.rotation.y = 0;
     const bt = state === 'play' ? bossC : state === 'dead' ? 1.25 : 0;
-    const by = state === 'menu' ? -6 : state === 'dead' ? 2.2 : 1.0 + bt * 1.4 + Math.sin(t * 3) * 0.06;
+    const by = inMenu ? -6 : state === 'dead' ? 2.2 : 1.0 + bt * 1.4 + Math.sin(t * 3) * 0.06;
     const bk = 1 - Math.exp(-Math.min(dt, 0.1) * 3);
     bossObj.position.y = lerp(bossObj.position.y, by, bk);
     bossObj.position.x = lerp(bossObj.position.x, ship.position.x * 0.7, bk);
@@ -1539,29 +2368,33 @@ function frame() {
   }
 
   updateParticles(dt, dz);
+  FX.update(dt, dz, worldSpeed, boosting, state === 'play');
 
   // camera
-  const fov = 68 + (boosting ? 18 : 0) + (worldSpeed - 40) * 0.08;
+  const fov = 66 + (boosting ? 10 : 0) + (worldSpeed - 34) * 0.08;
   camera.fov = lerp(camera.fov, fov, 0.06); camera.updateProjectionMatrix();
   shake = Math.max(0, shake - rawDt * 2.2);
-  const sh = shake * shake * 0.6;
-  if (inMenu) { camBase.lerp(tmpV2.set(0, def.mode === 'fly' ? 2.6 : 2.1, 4.8), 0.06); camLook.lerp(tmpV2.set(0, def.mode === 'fly' ? 1.9 : 1.6, 0), 0.06); }
-  else { camBase.lerp(tmpV2.set(sx * 0.55, 4.3, 8.2), 0.05); camLook.lerp(tmpV2.set(sx * 0.75, 1.0, -22), 0.05); }
+  const sh = shake * shake * 0.5;
+  if (inMenu) { camBase.lerp(tmpV2.set(2.3, 1.5, 4.6), 0.06); camLook.lerp(tmpV2.set(0, 1.75, 0), 0.06); }
+  else { camBase.lerp(tmpV2.set(sx * 0.55, 4.9, 7.4), 0.08); camLook.lerp(tmpV2.set(sx * 0.9 + shipVX * 0.12, 1.5, -20), 0.08); }
   camera.position.set(camBase.x + rand(-sh, sh), camBase.y + rand(-sh, sh), camBase.z);
   camera.lookAt(camLook);
-  camera.rotation.z += -shipVX * 0.004;
+  camRoll = lerp(camRoll, inMenu ? 0 : clamp(-shipVX * 0.011, -0.2, 0.2), 1 - Math.pow(0.004, rawDt));
+  camera.rotation.z += camRoll;
 
-  // hud
   if (state === 'play') {
     $('score').textContent = Math.floor(score).toLocaleString();
-    $('speed').textContent = Math.floor(worldSpeed * 4.2) + ' KM/H';
-    $('boostFill').style.width = (boost * 100) + '%';
-    $('boost').classList.toggle('ready', boost > 0.6);
+    $('boostFill').style.width = (power * 100) + '%';
+    $('boost').classList.toggle('ready', boosting);
+    $('powerLbl').textContent = boosting ? def.boostText : 'BOOST';
+    const sr = spec >= 1 && specT <= 0; $('specFill').style.width = ((specT > 0 ? specT / specDef.dur : spec) * 100) + '%'; $('specWrap').classList.toggle('ready', sr);
+    $('specLbl').textContent = specT > 0 ? specDef.name : sr ? '[F] ' + SPECIALS[def.name].name : 'SPECIAL'; $('specBtn').classList.toggle('ready', sr);
   }
-  composer.render();
 }
+function emitRing(x) { FX.ring(x, 0.08, 0, def.trail, 4, 0.3); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28; emit(x, 0.08, 0, Math.cos(a) * 3, 0.4, Math.sin(a) * 3, def.trail, 0.25); } }
 setLives();
 setChar(charIdx);
+$('loading').remove();
 frame();
 </script>
 </body>

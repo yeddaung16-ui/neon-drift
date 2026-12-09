@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#222}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+window.THREE = THREE; window.SkeletonUtils = SkeletonUtils;
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true;
+const ENV = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; window.ENV = ENV;
+window.std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, envMap: ENV, envMapIntensity: 0.45, ...o });
+window.glowMat = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) });
+window.canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const src = await (await fetch('human.js')).text() + await (await fetch('specs.js')).text();
+(0, eval)(src + '\nwindow.makeHuman=makeHuman;window.loadXbot=loadXbot;window.RIDERS=RIDERS;');
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x30304a);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404060, 1.2)); const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(2, 4, 5); scene.add(dl);
+const Q = new URLSearchParams(location.search), mode = Q.get('mode') || 'all';
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 100);
+const gltf = await loadXbot(GLTFLoader);
+const names = Object.keys(RIDERS), rs = [];
+names.forEach((n, i) => { const r = makeHuman(gltf, RIDERS[n]); if (Q.get('tier')) for (const a of Object.values(r.acc)) a.visible = true; r.root.position.x = (i - (names.length - 1) / 2) * 0.62; scene.add(r.root); r.setRun(Q.get('run') ? 1 : 0); rs.push(r); });
+if (mode === 'all') { cam.position.set(0, 1.2, 6.8); cam.lookAt(0, 0.95, 0); }
+else { const i = +mode; const x = rs[i].root.position.x; cam.position.set(x, 1.66, 0.75); cam.lookAt(x, 1.62, 0); }
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => { const dt = clock.getDelta(); rs.forEach(r => r.mixer.update(dt)); renderer.render(scene, cam); });
+window.READY = true;
+</script></body></html>

@@ -1,0 +1,53 @@
+<div id="hud">
+  <div id="score" class="neon-c">0</div>
+  <div id="best" class="neon-c">BEST 0</div>
+  <div id="lives" class="neon-p"></div>
+  <div id="specWrap"><span id="specLbl">SPECIAL</span><div id="spec"><div id="specFill"></div></div></div>
+  <div id="boostWrap" class="neon-c"><span id="powerLbl">BOOST</span><div id="boost"><div id="boostFill"></div></div></div>
+  <div id="bossWrap"><span id="bossName">BOSS</span><div id="bossBar"><div id="bossFill"></div></div></div>
+  <div id="mute">[M] MUSIC &middot; [V] VOICE</div>
+</div>
+<div id="hint"><b>&larr;</b><b>&rarr;</b> / swipe: change lane &nbsp;&middot;&nbsp; hold <b>SPACE</b>: boost and smash &nbsp;&middot;&nbsp; <b>F</b>: special move</div>
+<button id="boostBtn">BOOST</button>
+<button id="specBtn">SPECIAL</button>
+<div id="popups"></div>
+<div id="quote"></div>
+<div id="flash"></div>
+<div id="loading" class="overlay"><div class="sub neon-c">LOADING RIDERS...</div></div>
+
+<div id="menu" class="overlay">
+  <div>
+    <h1>NEON DRIFT</h1>
+    <div class="sub neon-p" style="margin-top:4px;font-size:11px">FLY. BOOST. DON'T GET CAUGHT.</div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+    <div id="challenge"></div>
+    <div id="select">
+      <button class="arrow" id="prev">&#9664;</button>
+      <div><div id="charName" class="neon-y"></div><div id="charTag" class="neon-p"></div></div>
+      <button class="arrow" id="next">&#9654;</button>
+    </div>
+    <div id="cards"></div>
+    <button class="btn small" id="all">ALL RIDERS</button>
+    <button class="btn" id="play">PLAY</button>
+    <div class="keys"><b>&larr;</b><b>&rarr;</b> change lane &nbsp; hold <b>SPACE</b> to <span class="neon-y">BOOST</span> and smash &nbsp; <b>F</b> special move &nbsp;&middot;&nbsp; phone: swipe + BOOST button</div>
+  </div>
+</div>
+
+<div id="roster" class="overlay hidden">
+  <div class="sub neon-c" style="font-size:18px">ALL RIDERS</div>
+  <div id="grid"></div>
+  <button class="btn small" id="back">&#9664; BACK</button>
+</div>
+
+<div id="over" class="overlay hidden">
+  <div class="sub neon-p" id="overTitle">GAME OVER</div>
+  <div id="final" class="neon-c">0</div>
+  <div id="newbest" class="neon-y"></div>
+  <img id="cardPrev" alt="score card">
+  <div id="shareRow"><button class="btn small" id="share">SHARE SCORE</button><button class="btn small" id="save">SAVE CARD</button><button class="btn small" id="clip" style="display:none">SHARE CLIP</button><button class="btn small" id="copy">COPY CHALLENGE LINK</button></div>
+  <button class="btn" id="retry">RUN AGAIN</button>
+  <button class="btn small" id="change">CHANGE RIDER</button>
+  <div class="keys">press <b>ENTER</b></div>
+</div>
+
