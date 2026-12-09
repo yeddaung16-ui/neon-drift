@@ -8,13 +8,23 @@ const ST = {
   set(k, v) {
     this.d[k] = String(v);
     try { localStorage.setItem(k, v); } catch (e) {}
-    try { if (IN_FRAME && window.Arcade) Arcade.save(this.d); } catch (e) {}
+    try { if (IN_FRAME && window.Arcade && !this.late) Arcade.save(this.d); } catch (e) {}
   },
 };
 for (const k of ['neonDriftBest', 'neonDriftRider']) { try { const v = localStorage.getItem(k); if (v != null) ST.d[k] = v; } catch (e) {} }
 if (IN_FRAME && window.Arcade) {
+  // A save that arrives after the wait is merged in, and nothing is sent before it, so a slow load never overwrites it.
+  const merge = s => {
+    if (!s || typeof s !== 'object') return;
+    for (const k in s) if (typeof s[k] === 'string' && (!(k in ST.d) || (k === 'neonDriftBest' && +s[k] > +ST.d[k]))) ST.d[k] = s[k];
+  };
   try {
-    const s = await Promise.race([Arcade.load(), new Promise(r => setTimeout(() => r(null), 1500))]);
-    if (s && typeof s === 'object') for (const k in s) if (typeof s[k] === 'string') ST.d[k] = s[k];
+    const loading = Promise.resolve(Arcade.load());
+    const s = await Promise.race([loading, new Promise(r => setTimeout(() => r(ST), 1500))]);
+    if (s === ST) {
+      ST.late = true;
+      const done = s2 => { if (!ST.late) return; ST.late = false; merge(s2); try { if (Object.keys(ST.d).length) Arcade.save(ST.d); } catch (e) {} };
+      loading.then(done, () => done(null)); setTimeout(() => done(null), 15000);
+    } else merge(s);
   } catch (e) {}
 }

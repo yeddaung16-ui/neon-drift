@@ -23595,7 +23595,7 @@ function createAreaLightMaterial(intensity) {
 var _q = new Quaternion();
 var _identityMatrix = new Matrix4();
 
-// tmp9_w8zw6o/game.js
+// tmp9mwzbhw7/game.js
 var IN_FRAME = (() => {
   try {
     return window.parent !== window;
@@ -23620,7 +23620,7 @@ var ST = {
     } catch (e) {
     }
     try {
-      if (IN_FRAME && window.Arcade) Arcade.save(this.d);
+      if (IN_FRAME && window.Arcade && !this.late) Arcade.save(this.d);
     } catch (e) {
     }
   }
@@ -23633,11 +23633,27 @@ for (const k of ["neonDriftBest", "neonDriftRider"]) {
   }
 }
 if (IN_FRAME && window.Arcade) {
+  const merge = (s) => {
+    if (!s || typeof s !== "object") return;
+    for (const k in s) if (typeof s[k] === "string" && (!(k in ST.d) || k === "neonDriftBest" && +s[k] > +ST.d[k])) ST.d[k] = s[k];
+  };
   try {
-    const s = await Promise.race([Arcade.load(), new Promise((r) => setTimeout(() => r(null), 1500))]);
-    if (s && typeof s === "object") {
-      for (const k in s) if (typeof s[k] === "string") ST.d[k] = s[k];
-    }
+    const loading = Promise.resolve(Arcade.load());
+    const s = await Promise.race([loading, new Promise((r) => setTimeout(() => r(ST), 1500))]);
+    if (s === ST) {
+      ST.late = true;
+      const done = (s2) => {
+        if (!ST.late) return;
+        ST.late = false;
+        merge(s2);
+        try {
+          if (Object.keys(ST.d).length) Arcade.save(ST.d);
+        } catch (e) {
+        }
+      };
+      loading.then(done, () => done(null));
+      setTimeout(() => done(null), 15e3);
+    } else merge(s);
   } catch (e) {
   }
 }
