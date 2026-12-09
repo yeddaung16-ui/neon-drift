@@ -1119,6 +1119,7 @@ function copyLink(quiet) { quiet = quiet === true; try { navigator.clipboard.wri
 // Shares the URL itself (no image), so it arrives as a tappable link in chat apps.
 async function shareLink() {
   if (navigator.share) {
+    copyLink(true);
     try { await navigator.share({ title: 'NEON DRIFT', text: 'I scored ' + Math.floor(cardScore).toLocaleString() + ' as ' + def.name + ' in NEON DRIFT. Can you beat me?', url: challengeUrl() }); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }

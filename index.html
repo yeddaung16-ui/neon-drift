@@ -23615,7 +23615,7 @@ function createAreaLightMaterial(intensity) {
 var _q = new Quaternion();
 var _identityMatrix = new Matrix4();
 
-// tmp7qcx3raz/game.js
+// tmpw8oj3m85/game.js
 var IN_FRAME = (() => {
   try {
     return window.parent !== window;
@@ -27486,6 +27486,7 @@ function copyLink(quiet) {
 }
 async function shareLink() {
   if (navigator.share) {
+    copyLink(true);
     try {
       await navigator.share({ title: "NEON DRIFT", text: "I scored " + Math.floor(cardScore).toLocaleString() + " as " + def.name + " in NEON DRIFT. Can you beat me?", url: challengeUrl() });
       return;
