@@ -1,0 +1,32 @@
+  #lives{top:18px;right:24px;font-size:30px;letter-spacing:4px}
+  #boostWrap{font-size:13px;font-weight:800}
+  #boost{height:16px}
+  #boostFill{width:0}
+  #hint{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:13px;letter-spacing:2px;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;background:rgba(5,0,15,.6);padding:10px 16px;border-radius:10px;max-width:92vw}
+  #hint.on{opacity:1}
+  #hint b{display:inline-block;min-width:26px;padding:0 6px;margin:0 2px;border:1px solid #7ff9ff;border-radius:5px}
+  .popup.big{font-size:34px}
+  #roster{background:rgba(5,0,15,.93);justify-content:flex-start;padding:4vh 14px 3vh;z-index:5}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;width:min(1100px,96vw);overflow-y:auto;flex:1;padding:6px;touch-action:pan-y}
+  .card.big{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 14px;border:1px solid var(--c);border-left:6px solid var(--c);font-size:13px}
+  .card.big b{font-size:15px;color:#fff}
+  .card.big span{font-size:9px;font-weight:500;opacity:.8;letter-spacing:1px;line-height:1.5}
+  .card.big:hover{background:rgba(255,255,255,.1)}
+  #loading{background:#07010f;z-index:9}
+  .overlay.hidden *{pointer-events:none!important}
+  #menu{padding-top:2vh}
+  #menu h1{font-size:clamp(30px,5.5vw,60px)}
+
+#quote{bottom:auto;top:13%;font-size:20px}
+
+#specWrap{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);width:min(220px,40vw);text-align:center;font-size:10px;letter-spacing:3px;color:#ffe27a;opacity:.75}
+#spec{margin-top:4px;height:7px;border:1.5px solid #ffd23a;border-radius:6px;overflow:hidden}
+#specFill{height:100%;width:0;background:linear-gradient(90deg,#ff9a2a,#ffe27a)}
+#specWrap.ready{opacity:1;text-shadow:0 0 10px #fc3;animation:specP .5s infinite alternate}
+#specWrap.ready #spec{box-shadow:0 0 14px #fc3}
+@keyframes specP{to{transform:translateX(-50%) scale(1.12)}}
+#specBtn{position:fixed;left:20px;bottom:70px;width:86px;height:86px;border-radius:50%;border:3px solid #ffd23a;background:rgba(255,210,58,.12);color:#fff;font-family:inherit;font-weight:800;font-size:11px;letter-spacing:1px;display:none;pointer-events:auto;opacity:.4}
+body.touch #specBtn.on{display:block}
+#specBtn.ready{opacity:1;box-shadow:0 0 22px #fc3}
+#bossWrap.fight #bossFill{background:#ff2030}
+#bossWrap.fight{transform:translateX(-50%) scale(1.25);transform-origin:top center}
