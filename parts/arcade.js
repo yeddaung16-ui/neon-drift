@@ -23,7 +23,7 @@ if (IN_FRAME && window.Arcade) {
     const s = await Promise.race([loading, new Promise(r => setTimeout(() => r(ST), 1500))]);
     if (s === ST) {
       ST.late = true;
-      const done = s2 => { if (!ST.late) return; ST.late = false; merge(s2); try { if (Object.keys(ST.d).length) Arcade.save(ST.d); } catch (e) {} };
+      const done = s2 => { if (!ST.late) return; ST.late = false; merge(s2); try { ST.onLate && ST.onLate(); } catch (e) {} try { if (Object.keys(ST.d).length) Arcade.save(ST.d); } catch (e) {} };
       loading.then(done, () => done(null)); setTimeout(() => done(null), 15000);
     } else merge(s);
   } catch (e) {}

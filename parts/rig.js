@@ -2,7 +2,7 @@ let charIdx = 0, def, rig, model;
 { const saved = localStorage.getItem('neonDriftRider'), k = CHARS.findIndex(c => c.name === saved); charIdx = k < 0 ? 0 : k; }
 const models = {};
 function setChar(i, speak) {
-  charIdx = (i + CHARS.length) % CHARS.length; def = CHARS[charIdx]; localStorage.setItem('neonDriftRider', def.name);
+  charIdx = (i + CHARS.length) % CHARS.length; def = CHARS[charIdx]; if (speak) localStorage.setItem('neonDriftRider', def.name);
   if (model) ship.remove(model);
   if (!models[def.name]) {
     const m = new THREE.Group(); let r;

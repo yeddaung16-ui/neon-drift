@@ -302,6 +302,12 @@ function tick(rawDt) {
 function emitRing(x) { for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28; emit(x, 0.08, 0, Math.cos(a) * 3, 0.4, Math.sin(a) * 3, def.trail, 0.25); } }
 setLives();
 setChar(charIdx);
+// A save that arrives after startup still restores the best score and, on the menu, the rider.
+ST.onLate = () => {
+  best = Math.max(best, +(localStorage.getItem('neonDriftBest') || 0)); $('best').textContent = 'BEST ' + Math.floor(best);
+  const k = CHARS.findIndex(c => c.name === localStorage.getItem('neonDriftRider'));
+  if (state === 'menu' && k >= 0 && k !== charIdx) setChar(k);
+};
 $('loading').remove();
 frame();
 </script>

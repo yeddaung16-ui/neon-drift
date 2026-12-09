@@ -23595,7 +23595,7 @@ function createAreaLightMaterial(intensity) {
 var _q = new Quaternion();
 var _identityMatrix = new Matrix4();
 
-// tmp62jzpu4n/game.js
+// tmp5etia5v4/game.js
 var IN_FRAME = (() => {
   try {
     return window.parent !== window;
@@ -23646,6 +23646,10 @@ if (IN_FRAME && window.Arcade) {
         if (!ST.late) return;
         ST.late = false;
         merge(s2);
+        try {
+          ST.onLate && ST.onLate();
+        } catch (e) {
+        }
         try {
           if (Object.keys(ST.d).length) Arcade.save(ST.d);
         } catch (e) {
@@ -26317,7 +26321,7 @@ var models = {};
 function setChar(i, speak) {
   charIdx = (i + CHARS.length) % CHARS.length;
   def = CHARS[charIdx];
-  ST.set("neonDriftRider", def.name);
+  if (speak) ST.set("neonDriftRider", def.name);
   if (model) ship.remove(model);
   if (!models[def.name]) {
     const m = new Group();
@@ -28028,6 +28032,12 @@ function emitRing(x) {
 }
 setLives();
 setChar(charIdx);
+ST.onLate = () => {
+  best = Math.max(best, +(ST.get("neonDriftBest") || 0));
+  $("best").textContent = "BEST " + Math.floor(best);
+  const k = CHARS.findIndex((c) => c.name === ST.get("neonDriftRider"));
+  if (state === "menu" && k >= 0 && k !== charIdx) setChar(k);
+};
 $("loading").remove();
 frame();
 
