@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NEON DRIFT</title>
+<meta name="description" content="Fly, boost and smash through a neon highway. Free in your browser, no install. Can you beat my score?">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NEON DRIFT: can you beat my score?">
+<meta property="og:description" content="Fly, boost and smash through a neon highway. Free in your browser, no install.">
+<meta property="og:url" content="https://yeddaung16-ui.github.io/neon-drift/">
+<meta property="og:image" content="https://yeddaung16-ui.github.io/neon-drift/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yeddaung16-ui.github.io/neon-drift/og.jpg">
 <link rel="icon" href="data:,">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -198,8 +208,8 @@ html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highli
   <div id="final" class="neon-c">0</div>
   <div id="newbest" class="neon-y"></div>
   <img id="cardPrev" alt="score card">
-  <div id="shareRow"><button class="btn small" id="share">SHARE SCORE</button><button class="btn small" id="save">SAVE CARD</button><button class="btn small" id="clip" style="display:none">SHARE CLIP</button><button class="btn small" id="copy">COPY CHALLENGE LINK</button></div>
-  <div id="shareTip">Sharing copies your game link. In an Instagram story, add a Link sticker and paste it.</div>
+  <div id="shareRow"><button class="btn small" id="share">SHARE SCORE</button><button class="btn small" id="save">SAVE CARD</button><button class="btn small" id="clip" style="display:none">SHARE CLIP</button><button class="btn small" id="copy">SHARE LINK</button></div>
+  <div id="shareTip">Share Link sends a tappable link. In an Instagram story, add a Link sticker and paste (the link is copied).</div>
   <button class="btn" id="retry">RUN AGAIN</button>
   <button class="btn small" id="change">CHANGE RIDER</button>
   <div class="keys">press <b>ENTER</b></div>
@@ -23605,7 +23615,7 @@ function createAreaLightMaterial(intensity) {
 var _q = new Quaternion();
 var _identityMatrix = new Matrix4();
 
-// tmpu3y1usa3/game.js
+// tmp7qcx3raz/game.js
 var IN_FRAME = (() => {
   try {
     return window.parent !== window;
@@ -27466,13 +27476,24 @@ function copyLink(quiet) {
   try {
     navigator.clipboard.writeText(challengeUrl()).then(() => {
       $("copy").textContent = "LINK COPIED!";
-      setTimeout(() => $("copy").textContent = "COPY CHALLENGE LINK", 1500);
+      setTimeout(() => $("copy").textContent = "SHARE LINK", 1500);
     }).catch(() => {
       if (!quiet) prompt("Copy your challenge link:", challengeUrl());
     });
   } catch (e) {
     if (!quiet) prompt("Copy your challenge link:", challengeUrl());
   }
+}
+async function shareLink() {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "NEON DRIFT", text: "I scored " + Math.floor(cardScore).toLocaleString() + " as " + def.name + " in NEON DRIFT. Can you beat me?", url: challengeUrl() });
+      return;
+    } catch (e) {
+      if (e.name === "AbortError") return;
+    }
+  }
+  copyLink();
 }
 function startGame() {
   initAudio();
@@ -27646,7 +27667,7 @@ $("specBtn").addEventListener("pointerdown", (e) => {
 });
 $("share").onclick = shareCard;
 $("save").onclick = saveCard;
-$("copy").onclick = copyLink;
+$("copy").onclick = shareLink;
 $("prev").onclick = () => setChar(charIdx - 1, true);
 $("next").onclick = () => setChar(charIdx + 1, true);
 $("all").onclick = () => showRoster(true);

@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>NEON DRIFT</title>
+<meta name="description" content="Fly, boost and smash through a neon highway. Free in your browser, no install. Can you beat my score?">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NEON DRIFT: can you beat my score?">
+<meta property="og:description" content="Fly, boost and smash through a neon highway. Free in your browser, no install.">
+<meta property="og:url" content="https://yeddaung16-ui.github.io/neon-drift/">
+<meta property="og:image" content="https://yeddaung16-ui.github.io/neon-drift/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yeddaung16-ui.github.io/neon-drift/og.jpg">
 <link rel="icon" href="data:,">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800;900&display=swap" rel="stylesheet">
 <style>
@@ -119,7 +129,7 @@
   <div id="final" class="neon-c">0</div>
   <div id="newbest" class="neon-y"></div>
   <img id="cardPrev" alt="score card">
-  <div id="shareRow"><button class="btn small" id="share">SHARE SCORE</button><button class="btn small" id="save">SAVE CARD</button><button class="btn small" id="copy">COPY CHALLENGE LINK</button></div>
+  <div id="shareRow"><button class="btn small" id="share">SHARE SCORE</button><button class="btn small" id="save">SAVE CARD</button><button class="btn small" id="copy">SHARE LINK</button></div>
   <button class="btn" id="retry">RIDE AGAIN</button>
   <button class="btn small" id="change">CHANGE RIDER</button>
   <div class="keys">press <b>ENTER</b></div>
@@ -1105,7 +1115,15 @@ async function shareCard() {
   saveCard(); copyLink();
 }
 function saveCard() { if (!card) return; const a = document.createElement('a'); a.download = 'neon-drift-score.png'; a.href = card.toDataURL('image/png'); a.click(); }
-function copyLink(quiet) { quiet = quiet === true; try { navigator.clipboard.writeText(challengeUrl()).then(() => { $('copy').textContent = 'LINK COPIED!'; setTimeout(() => $('copy').textContent = 'COPY CHALLENGE LINK', 1500); }).catch(() => { if (!quiet) prompt('Copy your challenge link:', challengeUrl()); }); } catch (e) { if (!quiet) prompt('Copy your challenge link:', challengeUrl()); } }
+function copyLink(quiet) { quiet = quiet === true; try { navigator.clipboard.writeText(challengeUrl()).then(() => { $('copy').textContent = 'LINK COPIED!'; setTimeout(() => $('copy').textContent = 'SHARE LINK', 1500); }).catch(() => { if (!quiet) prompt('Copy your challenge link:', challengeUrl()); }); } catch (e) { if (!quiet) prompt('Copy your challenge link:', challengeUrl()); } }
+// Shares the URL itself (no image), so it arrives as a tappable link in chat apps.
+async function shareLink() {
+  if (navigator.share) {
+    try { await navigator.share({ title: 'NEON DRIFT', text: 'I scored ' + Math.floor(cardScore).toLocaleString() + ' as ' + def.name + ' in NEON DRIFT. Can you beat me?', url: challengeUrl() }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  copyLink();
+}
 function startGame() {
   initAudio();
   clearWorld();
@@ -1155,7 +1173,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 $('play').onclick = startGame; $('retry').onclick = startGame;
-$('share').onclick = shareCard; $('save').onclick = saveCard; $('copy').onclick = copyLink;
+$('share').onclick = shareCard; $('save').onclick = saveCard; $('copy').onclick = shareLink;
 $('prev').onclick = () => setChar(charIdx - 1, true); $('next').onclick = () => setChar(charIdx + 1, true);
 addEventListener('pointerdown', () => initAudio(), { once: true }); addEventListener('keydown', () => initAudio(), { once: true });
 CHARS.forEach((c, j) => { const b = document.createElement('button'); b.className = 'card'; b.textContent = c.name; b.onclick = () => setChar(j, true); $('cards').appendChild(b); });

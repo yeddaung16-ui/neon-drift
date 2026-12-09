@@ -80,7 +80,7 @@ addEventListener('keydown', e => {
 });
 $('play').onclick = startGame; $('retry').onclick = startGame;
 $('clip').onclick = shareClip; $('specBtn').addEventListener('pointerdown', e => { e.stopPropagation(); useSpecial(); });
-$('share').onclick = shareCard; $('save').onclick = saveCard; $('copy').onclick = copyLink;
+$('share').onclick = shareCard; $('save').onclick = saveCard; $('copy').onclick = shareLink;
 $('prev').onclick = () => setChar(charIdx - 1, true); $('next').onclick = () => setChar(charIdx + 1, true);
 $('all').onclick = () => showRoster(true); $('back').onclick = () => showRoster(false); $('change').onclick = toMenu;
 $('all').textContent = 'ALL RIDERS (' + CHARS.length + ')';
