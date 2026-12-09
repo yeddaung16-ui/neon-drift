@@ -101,7 +101,7 @@ addEventListener('pointermove', e => {
   if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) { s.done = true; move(dx > 0 ? 1 : -1); }
   else if (dy < -28) { s.done = true; jump(); }
 });
-const endSwipe = e => { const s = swipes.get(e.pointerId); if (s && !s.done && e.type === 'pointerup' && e.pointerType !== 'mouse') { if (s.x < innerWidth * 0.4) move(-1); else if (s.x > innerWidth * 0.6) move(1); } swipes.delete(e.pointerId); };
+const endSwipe = e => { const s = swipes.get(e.pointerId); if (s && !s.done && e.type === 'pointerup' && e.pointerType !== 'mouse') { const dx = e.clientX - s.x; if (Math.abs(dx) >= 10) move(dx > 0 ? 1 : -1); else if (s.x < innerWidth * 0.4) move(-1); else if (s.x > innerWidth * 0.6) move(1); } swipes.delete(e.pointerId); };
 // Keep the browser's own gestures (swipe back/forward, pull to refresh, pinch) off the game.
 for (const ev of ['touchstart', 'touchmove']) document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button, #grid')) e.preventDefault(); }, { passive: false });
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault());
